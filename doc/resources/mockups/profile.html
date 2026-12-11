@@ -1,0 +1,33 @@
+<html><head><link rel="stylesheet" href="style.css"></head><body>
+<div class="top"><span class="app">CIF Console</span><span class="crumb">Interface Profiles &rsaquo; pipeline</span><span class="sp"></span><span>Scope: acn_cif</span><span class="user">IA</span></div>
+<div class="bar"><h1>Interface Profile &ndash; pipeline</h1><span class="tag">Active</span><span class="sp"></span><span class="btn">Refresh Pontis config</span><span class="btn">Test connection</span><span class="btn">Pause</span><span class="btn p">Update</span></div>
+<div class="sec">General</div>
+<div class="form">
+<div class="f"><label class="m">Interface ID</label><div class="in">pipeline</div></div>
+<div class="f"><label class="m">Status</label><div class="in">Active <span class="ic">&#9662;</span></div></div>
+<div class="f"><label class="m">Name</label><div class="in">On-prem CI/CD pipeline &ndash; infrastructure provisioning</div></div>
+<div class="f"><label class="m">Configuration profile</label><div class="in">Production <span class="ic">&#9662;</span></div></div>
+<div class="f"><label class="m">Target tables</label><div class="in">sc_req_item <span class="ic">&#128269;</span></div></div>
+<div class="f"><label>Correlation field</label><div class="in">correlation_id (task default)</div></div>
+<div class="f"><label class="m">Agent</label><div class="in">karaf.dc1 &middot; DC1 &middot; paired <span class="ic">&#128269;</span></div></div>
+<div class="f"><label class="m">Version</label><div class="in ro">2</div></div>
+</div>
+<div class="sec">Runtime</div>
+<div class="form">
+<div class="f"><label class="m">Transport</label><div class="in">ActiveMQ (default) <span class="ic">&#9662;</span></div></div>
+<div class="f"><label>Security level</label><div class="in">Standard <span class="ic">&#9662;</span></div></div>
+<div class="f"><label>Retry count / interval</label><div class="in">5 / 5 s (ratio 4)</div></div>
+<div class="f"><label>Send timeout / rate limit</label><div class="in">30000 ms / 20 per second</div></div>
+<div class="f"><label class="m">Owner group</label><div class="in">Infrastructure Automation <span class="ic">&#128269;</span></div></div>
+<div class="f"><label class="m">Error group</label><div class="in">Infrastructure L2 <span class="ic">&#128269;</span></div></div>
+</div>
+<div class="tabs"><div class="tab a">Connector instance &ndash; Pipeline server (http)</div><div class="tab">Messages (3)</div><div class="tab">Trigger rules (2)</div><div class="tab">Transactions</div></div>
+<table><tr><th>Property</th><th>Value</th><th>State</th><th>Scope</th></tr>
+<tr><td><a>Format</a></td><td>REST</td><td>&ndash;</td><td>call</td></tr>
+<tr><td><a>Base URL</a></td><td>https://ci.client.local/api/v4</td><td>&ndash;</td><td>call</td></tr>
+<tr><td><a>Authentication</a></td><td>OAuth2 client credentials &middot; /oauth/token</td><td>&ndash;</td><td>call</td></tr>
+<tr><td><a>Client ID</a></td><td>pontis-pipeline</td><td>&ndash;</td><td>call</td></tr>
+<tr><td><a>Client secret</a></td><td>karaf:pipeline.outbound.password</td><td>Set &middot; v2 &middot; 10.12 admin.user &nbsp;<span class="btn">Set secret</span></td><td>call</td></tr>
+<tr><td><a>Inbound authentication</a></td><td>OAuth2 (tokens from /pontis/auth/token)</td><td>&ndash;</td><td>call</td></tr>
+<tr><td><a>Connection pool</a></td><td>20 connections</td><td>Applied</td><td>backend</td></tr></table>
+</body></html>

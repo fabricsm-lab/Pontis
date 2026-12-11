@@ -1,0 +1,3 @@
+digraph T { rankdir=LR; node [shape=box, style="rounded,filled", fillcolor="#F8E5E5", color="#8F0000", fontname="Century Gothic", fontsize=12]; edge [fontname="Century Gothic", fontsize=10, color="#555555"];
+  q [label="Queued"]; s [label="Sent"]; a [label="Accepted"]; ok [label="Success"]; f [label="Failed", fillcolor="#EBC4C4"]; rt [label="Retrying"]; c [label="Cancelled", fillcolor="#F2F2F2"];
+  q -> s; s -> a [label="claim seen"]; a -> ok; a -> f; s -> rt [label="no claim\nwithin lease"]; rt -> s; f -> q [label="manual replay", style=dashed]; q -> c [label="profile paused /\nmanual", style=dashed]; }

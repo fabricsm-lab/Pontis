@@ -1,0 +1,21 @@
+sequenceDiagram
+  autonumber
+  participant UI as Form / catalog item
+  participant CIF as CIF dispatcher (acn_cif)
+  participant RP as Reverse proxy / gateway<br/>(optional)
+  participant BND as Pontis<br/>sync endpoint
+  participant RT as Connector route
+  participant TGT as External system
+  UI->>CIF: Trigger rule (form load / field change) calls the message
+  CIF->>CIF: Transaction, request mapping: fields → attributes, validate
+  CIF->>RP: POST /pontis/cif/v1/sync/{messageId} (envelope, OAuth 2.0 or Basic, client cert)
+  RP->>BND: Forward (or direct call to the endpoint)
+  BND->>BND: Authenticate, message active and synchronous
+  BND->>RT: Transformation OUT, direct call (no queue)
+  RT->>TGT: REST / SOAP request
+  TGT-->>RT: Answer
+  RT-->>BND: Transformation IN / FAULT → response attributes
+  BND-->>CIF: 200 OK (response envelope) or 4xx / 5xx (canonical error)
+  CIF->>CIF: Response mapping: attributes → fields, transaction Success / Failed
+  CIF-->>UI: Values, choices or error message
+  Note over CIF,BND: Timeout of the message (capped by sync.maxTimeout), no retry

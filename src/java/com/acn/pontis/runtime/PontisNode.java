@@ -57,7 +57,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Services of the node, started for each accepted configuration once the local store is open: the HTTPS listener (also
@@ -72,10 +74,13 @@ import java.util.concurrent.TimeUnit;
 public final class PontisNode implements PontisConfigService.Listener, Management.Node
 {
 	private static final Logger log = LoggerFactory.getLogger(PontisNode.class);
+	/** Wait after a change of the connector catalog before the reload (several bundles start together). */
+	private static final long CATALOG_RELOAD_DELAY_MS = 2000;
 
 	private final LocalSecretStore store;
 	private final ConnectorRegistry connectors;
 	private final Map<String, String> versions;
+	private final AtomicBoolean catalogReload = new AtomicBoolean();
 
 	private volatile PontisConfig config;
 	private volatile ServiceNowService service;
@@ -339,6 +344,47 @@ public final class PontisNode implements PontisConfigService.Listener, Managemen
 	private synchronized void catalogChanged()
 	{
 		if (heartbeat != null) heartbeat.catalogChanged();
+
+		// a connector bundle started after the load (or stopped): reload the profiles that depend on it
+		ConfigService current = configService;
+		if (current == null || current.lastRefresh() == null || !dependsOnCatalog(current.current())) return;
+		if (!catalogReload.compareAndSet(false, true)) return;
+
+		CompletableFuture.delayedExecutor(CATALOG_RELOAD_DELAY_MS, TimeUnit.MILLISECONDS).execute(() ->
+		{
+			catalogReload.set(false);
+			try
+			{
+				AgentConfig loaded = refresh();
+				log.info("Connector catalog changed: configuration reloaded ({} profiles, {} in error)", loaded.profiles().size(), loaded.errors().size());
+			}
+			catch (IllegalStateException e)
+			{
+				// node stopped meanwhile: the next start loads the configuration
+				log.debug("Connector catalog changed while the node is not running");
+			}
+			catch (RuntimeException e)
+			{
+				log.warn("Connector catalog changed: configuration not reloaded: {}", Masking.mask(String.valueOf(e.getMessage())));
+			}
+		});
+	}
+
+	/**
+	 * Tell whether a snapshot depends on the connector catalog: a profile left out because its connector was not
+	 * deployed, or a loaded profile whose connector is no longer deployed.
+	 */
+	private boolean dependsOnCatalog(AgentConfig snapshot)
+	{
+		for (String error : snapshot.errors().values())
+		{
+			if (error != null && error.contains(ConfigLoader.NOT_DEPLOYED)) return true;
+		}
+		for (AgentConfig.Profile profile : snapshot.profiles().values())
+		{
+			if (profile.connector() != null && connectors.get(profile.connector().connector()) == null) return true;
+		}
+		return false;
 	}
 
 	private void restart()

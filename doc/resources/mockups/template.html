@@ -1,0 +1,22 @@
+<html><head><link rel="stylesheet" href="style.css"></head><body>
+<div class="top"><span class="app">CIF Console</span><span class="crumb">Interface Profiles &rsaquo; noc_tt &rsaquo; New message from template</span><span class="sp"></span><span>Scope: acn_cif</span><span class="user">IA</span></div>
+<div class="bar"><h1>New message from template &ndash; TMF621 Create Trouble Ticket</h1><span class="tag">TMF &middot; v4 &middot; template 1.2.0</span><span class="sp"></span><span class="btn">Preview</span><span class="btn p">Create message</span></div>
+<div class="sec">Template and target</div>
+<div class="form">
+<div class="f"><label class="m">Profile</label><div class="in">noc_tt &middot; agent karaf.dc1</div></div>
+<div class="f"><label class="m">Category</label><div class="in">TMF <span class="ic">&#9662;</span></div></div>
+<div class="f"><label class="m">Template</label><div class="in">TMF621 &ndash; Create Trouble Ticket <span class="ic">&#128269;</span></div></div>
+<div class="f"><label class="m">Message ID</label><div class="in">CREATE_TROUBLE_TICKET</div></div>
+<div class="f"><label class="m">Target table</label><div class="in">incident (template default) <span class="ic">&#128269;</span></div></div>
+<div class="f"><label>Execution type</label><div class="in ro">Asynchronous &middot; CreateEntry &middot; POST /troubleTicket</div></div>
+</div>
+<div class="tabs"><div class="tab a">Requirements and generated content (preview)</div><div class="tab">State translation</div><div class="tab">Attributes (18)</div></div>
+<table><tr><th>Item</th><th>Name</th><th>Details</th><th>Status</th></tr>
+<tr><td>Connector instance</td><td><a>NOC TMF API</a></td><td>connector tmf &middot; base URL https://noc.client.local/tmf-api/troubleTicket/v4</td><td>OK</td></tr>
+<tr><td>Property</td><td><a>Authentication</a></td><td>OAuth2 client credentials &middot; client secret set on the backend</td><td>OK</td></tr>
+<tr><td>Header</td><td><a>Accept</a></td><td>application/json (connection header)</td><td>Proposed</td></tr>
+<tr><td>Message</td><td><a>CREATE_TROUBLE_TICKET</a></td><td>created inactive &middot; template TMF621 &middot; version 1.2.0</td><td>New</td></tr>
+<tr><td>Mapping</td><td><a>Default mapping</a></td><td>incident &harr; TroubleTicket, 18 attributes; removed if the target table changes</td><td>New</td></tr>
+<tr><td>Transformations</td><td><a>OUT / IN / FAULT</a></td><td>first version in transform sources, analysed by Pontis</td><td>New</td></tr>
+<tr><td>Trigger rule</td><td><a>Escalate to NOC</a></td><td>incident &middot; Update &middot; assignment_group changed &middot; inactive, to adjust</td><td>Proposed</td></tr></table>
+</body></html>

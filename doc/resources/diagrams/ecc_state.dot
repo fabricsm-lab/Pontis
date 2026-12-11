@@ -1,0 +1,3 @@
+digraph S { rankdir=LR; node [shape=box, style="rounded,filled", fillcolor="#F8E5E5", color="#8F0000", fontname="Century Gothic", fontsize=12]; edge [fontname="Century Gothic", fontsize=10, color="#555555"];
+  r [label="ready"]; p [label="processing"]; d [label="processed"]; e [label="error", fillcolor="#EBC4C4"];
+  r -> p [label="bundle claims\n(PATCH, If-Match / agent check)"]; p -> d [label="input written"]; p -> e [label="unrecoverable\nerror"]; p -> r [label="claim expired\n(stale > lease)", style=dashed]; }

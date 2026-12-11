@@ -1,0 +1,33 @@
+sequenceDiagram
+  autonumber
+  participant SRC as Target record<br/>(sc_req_item, incident…)
+  participant CIF as CIF (acn_cif)
+  participant ECC as ecc_queue
+  participant BND as Pontis
+  participant Q as Artemis (embedded)<br/>cif.{profile}
+  participant RT as Connector route
+  participant TGT as Target system
+  SRC->>CIF: Trigger rule matches (event, changed fields, condition)
+  CIF->>CIF: Request mapping: fields → attributes<br/>validate, envelope, transaction (Queued)
+  CIF->>ECC: Insert output record (agent karaf.dc1, topic CIF, name = PROFILE.MESSAGE)
+  CIF->>CIF: Transaction → Sent
+  loop every poll interval
+    BND->>CIF: POST /api/acn_cif/v1/claim (agent, max)
+    CIF->>ECC: ready → processing (claim marker), atomic
+    CIF-->>BND: claimed records
+  end
+  BND->>Q: Validate schema, dedup on correlationId, enqueue
+  Q->>RT: Consume, transformation OUT (REST / SOAP)
+  RT->>TGT: Call external system
+  TGT-->>RT: Result
+  alt success
+    RT->>BND: Transformation IN → response attributes (SUCCESS)
+  else technical error
+    RT->>RT: Redelivery with backoff, then DLQ
+    RT->>BND: Transformation FAULT → error (FAILED)
+  end
+  BND->>CIF: POST /api/acn_cif/v1/complete (response envelope)
+  CIF->>ECC: Insert input record (response_to) + output → processed, one transaction
+  ECC->>CIF: Sensor (business rule on input insert)
+  CIF->>SRC: Response mapping: attributes → fields
+  CIF->>CIF: Transaction → Success / Failed

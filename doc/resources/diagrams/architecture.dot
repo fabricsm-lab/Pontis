@@ -1,0 +1,27 @@
+digraph G {
+  rankdir=TB; nodesep=0.35; ranksep=0.7; splines=spline; newrank=true;
+  graph [fontname="Century Gothic", fontsize=13];
+  node [shape=box, style="rounded,filled", fillcolor="#F8E5E5", color="#8F0000", fontname="Century Gothic", fontsize=12, margin="0.18,0.1"];
+  edge [color="#555555", fontname="Century Gothic", fontsize=10];
+  subgraph cluster_sn { label="ServiceNow instance"; style="rounded,dashed"; color="#8F0000"; fontcolor="#8F0000";
+    ui [label="Portal, workspaces, catalog\nITSM · HRSD · CSM · SecOps", fillcolor="white"];
+    cif [label="CIF application (acn_cif)\l• Interface profiles, connector instances\l• Messages, integration templates\l• Message attributes, trigger rules\l• Mapping: target tables <-> canonical message\l• Dispatcher (sync | async)\l• Transaction log, error log, console\l• Agents (backends), pairing, catalog\l", fillcolor="#FBF1F1"];
+    ecc [label="ecc_queue\n(agent karaf.<dc>)", shape=cylinder, fillcolor="#EBC4C4"];
+    api [label="CIF REST API /api/acn_cif/v1\nclaim · complete · heartbeat\ncatalog · pairing · sync", fillcolor="#FBF1F1"];
+    ui -> cif; cif -> ecc [label=" output /\n input "]; ecc -> api [style=invis]; 
+  }
+  rp [label="Reverse proxy /\nAPI gateway (optional)", fillcolor="#F2F2F2", color="#777777", style="rounded,dashed,filled"];
+  subgraph cluster_k { label="Client network: Pontis backend (one Karaf node; one backend per network zone)"; style="rounded,dashed"; color="#555555"; fontcolor="#333333";
+    snp [label="Pontis bundle\n(SMEasy: ServiceNow adapter)\lECC poller / writer\lREST client · /pontis endpoints\lheartbeat · local secret store\l", fillcolor="#8F0000", fontcolor="white"];
+    dsp [label="Dispatcher, profile routing\nXSLT / JSONata\n(format, value translation)"];
+    mq [label="Artemis embedded (default) / Kafka\ncif.{profile} + DLQ", shape=cylinder];
+    con [label="Connectors\nhttp · tmf · jdbc · ldap · ssh · sftp\njms · kafka · odata · graphql\nsalesforce · mail"];
+    snp -> dsp -> mq -> con;
+  }
+  tg [label="External systems\nCI/CD pipelines · DB · ERP · SAP\nSalesforce · mail · SFTP/DMS\nREST and SOAP services · OSS/BSS", fillcolor="white", color="#777777"];
+  ecc -> snp [dir=both, color="#8F0000", penwidth=1.8, label=" ASYNC: 443 outbound\n poll / claim / write\n OAuth 2.0 "];
+  cif -> rp [style=dashed, color="#8F0000", label=" SYNC + management\n HTTPS /pontis, mTLS "]; rp -> snp [style=dashed, color="#8F0000"];
+  snp -> api [style=dashed, color="#8F0000", label=" SYNC calls\n to ServiceNow "];
+  con -> tg [dir=both];
+  {rank=same; ui; cif; ecc; api} {rank=same; snp; dsp; mq; con} 
+}

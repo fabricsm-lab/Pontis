@@ -1,0 +1,19 @@
+sequenceDiagram
+  autonumber
+  participant SYS as External system<br/>(waits for the answer)
+  participant RT as Pontis<br/>inbound route
+  participant API as CIF Scripted REST API<br/>/api/acn_cif/v1/sync
+  participant CIF as CIF inbound processor
+  participant TBL as Target table
+  SYS->>RT: REST / SOAP call on /pontis/receive/{interfaceId} (connection kept open)
+  RT->>RT: Authenticate, identify the message (XPath), execution type = Synchronous
+  RT->>RT: Transformation IN → canonical attributes (ServiceNow values)
+  RT->>API: POST {messageId} (envelope, Basic or OAuth 2.0, outbound 443)
+  API->>CIF: Inbound processing
+  CIF->>TBL: Find by key attributes, then create, update or read (query)
+  CIF->>CIF: Inbound response mapping: fields → response attributes, transaction
+  CIF-->>API: Response envelope (status + attributes)
+  API-->>RT: 200 OK or canonical error
+  RT->>RT: Transformation OUT / FAULT → format of the external system
+  RT-->>SYS: REST answer or SOAP response / fault (same call)
+  Note over SYS,RT: Timeouts in cascade: CIF < Pontis call < external system, no retry

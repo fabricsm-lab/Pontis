@@ -1,0 +1,267 @@
+erDiagram
+  direction LR
+  acn_cif_template |o--o{ acn_cif_message : "instantiated as"
+  acn_cif_connector ||--o{ acn_cif_template : "requires"
+  acn_cif_connector ||--o{ acn_cif_connector_property : describes
+  acn_cif_connector ||--o{ acn_cif_connector_instance : "instance of"
+  acn_cif_profile ||--|| acn_cif_connector_instance : "connects through"
+  acn_cif_connector_instance ||--o{ acn_cif_parameter : "configured by"
+  acn_cif_connector_property ||--o{ acn_cif_parameter : "value of"
+  acn_cif_profile ||--o{ acn_cif_message : defines
+  acn_cif_connector_instance ||--o{ acn_cif_header : "connection headers"
+  acn_cif_message ||--o{ acn_cif_header : headers
+  sys_certificate |o--o{ acn_cif_connector_instance : trusts
+  acn_cif_agent ||--o{ acn_cif_profile : serves
+  acn_cif_message ||--o{ acn_cif_attribute : declares
+  acn_cif_message ||--o{ acn_cif_trigger : "started by"
+  acn_cif_message ||--o{ acn_cif_mapping : maps
+  acn_cif_attribute ||--o{ acn_cif_mapping : "mapped in"
+  acn_cif_message ||--o{ acn_cif_transformation : "rendered by"
+  acn_cif_transformation ||--o{ acn_cif_transform_source : versions
+  acn_cif_agent ||--o{ acn_cif_agent_node : "runs on"
+  acn_cif_agent_node ||--o{ acn_cif_node_profile : reports
+  acn_cif_profile ||--o{ acn_cif_node_profile : "state per node"
+  acn_cif_message ||--o{ acn_cif_transaction : executes
+  acn_cif_transaction ||--o{ acn_cif_error_log : records
+  acn_cif_transaction |o--o{ acn_cif_transaction : "chains (parent)"
+  acn_cif_transaction }o--o{ ecc_queue : "output / input (async)"
+  acn_cif_agent ||--o{ ecc_queue : polls
+  TARGET_RECORD ||--o{ acn_cif_transaction : "started by / applied to"
+  acn_cif_profile {
+    string interface_id UK
+    string name
+    choice status
+    string target_tables
+    string correlation_field
+    choice configuration_profile
+    reference agent FK
+    choice channel_override
+    choice transport
+    boolean paused
+    choice security_level
+    integer retry_count
+    integer retry_interval
+    integer send_timeout
+    integer max_in_flight
+    integer attachment_max_size
+    string attachment_types
+    reference owner_group
+    reference error_group
+    integer version
+  }
+  acn_cif_connector {
+    string name UK
+    string label
+    string version
+    choice directions
+    string feature
+    list agents
+    choice status
+  }
+  acn_cif_connector_property {
+    reference connector FK
+    string name
+    choice level
+    choice scope
+    choice direction
+    choice type
+    boolean mandatory
+    string default_value
+    string validation
+    boolean environment_specific
+  }
+  acn_cif_connector_instance {
+    reference profile FK "UK"
+    string name
+    reference connector FK
+    choice direction
+    reference trust_certificate FK
+    string client_cert_alias
+    string hub_subscription
+    integer settings_version
+    choice apply_state
+  }
+  acn_cif_parameter {
+    reference connector_instance FK
+    reference property FK
+    string value
+    choice secret_state
+    integer secret_version
+    datetime secret_set_at
+    choice apply_state
+    string description
+  }
+  acn_cif_message {
+    reference profile FK
+    string message_id
+    choice message_type
+    choice execution_type
+    choice direction
+    table_name target_table
+    choice operation
+    string route
+    string identification_rule
+    string dedup_rule
+    string ordering_rule
+    integer ack_status
+    choice write_channel
+    integer order
+    integer timeout
+    string outbound_uri
+    json connector_settings
+    choice attachments
+    reference template FK
+    string template_version
+    choice status
+  }
+  acn_cif_attribute {
+    reference message FK
+    choice part
+    string name
+    choice type
+    boolean mandatory
+    boolean key
+    boolean masked
+    string default_value
+  }
+  acn_cif_trigger {
+    reference message FK
+    table_name table
+    choice when
+    list fields_changed
+    conditions condition
+    boolean run_once
+    integer order
+    boolean active
+  }
+  acn_cif_mapping {
+    reference message FK
+    choice part
+    reference attribute FK
+    string field
+    string format
+    choice write_mode
+    choice status
+  }
+  acn_cif_transformation {
+    reference message FK
+    string name
+    choice type
+    choice language
+    integer order
+    script source
+    integer version
+    boolean active
+  }
+  acn_cif_transaction {
+    string correlation_id UK
+    reference profile FK
+    reference message FK
+    choice direction
+    choice channel
+    table_name target_table
+    document_id target_record
+    reference ecc_output
+    reference ecc_input
+    choice state
+    integer attempts
+    string request
+    string response
+    string error_code
+    integer chain_depth
+    reference parent_transaction FK
+    string attachments
+  }
+  acn_cif_error_log {
+    reference transaction FK
+    reference profile FK
+    choice source
+    string code
+    string message
+    string detail
+    string node
+    datetime created
+  }
+  acn_cif_agent {
+    string name UK
+    string description
+    string network_zone
+    string endpoint_url
+    choice auth_type
+    document_id auth_profile
+    reference protocol_profile
+    reference server_certificate
+    reference integration_user
+    choice pairing_state
+    datetime paired_at
+    boolean active
+    choice status
+  }
+  acn_cif_agent_node {
+    reference agent FK
+    string node_id
+    string host
+    string version
+    string contract_versions
+    datetime last_heartbeat
+    datetime last_poll
+    string config_version
+    choice status
+  }
+  acn_cif_node_profile {
+    reference node FK
+    reference profile FK
+    choice state
+    string config_version
+    integer settings_version
+    string missing_secrets
+    integer queue_depth
+    integer dlq_count
+  }
+  acn_cif_transform_source {
+    reference transformation FK
+    integer version
+    script source
+    choice analysis_status
+    string detected_attributes
+    boolean warning_accepted
+  }
+  ecc_queue {
+    string agent
+    string topic
+    string name
+    choice queue
+    choice state
+    reference response_to
+    string payload
+  }
+  acn_cif_header {
+    reference connector_instance FK
+    reference message FK
+    string name
+    choice value_type
+    string value
+    boolean active
+  }
+  sys_certificate {
+    string name
+    choice type
+    string pem_certificate
+    datetime expires
+  }
+  acn_cif_template {
+    string name
+    choice category
+    string api
+    string api_version
+    string version
+    choice direction
+    table_name default_target_table
+    reference connector FK
+    json definition
+    choice status
+  }
+  TARGET_RECORD {
+    string correlation_id
+    string correlation_display
+  }

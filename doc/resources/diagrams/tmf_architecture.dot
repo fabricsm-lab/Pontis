@@ -1,0 +1,25 @@
+digraph G {
+  rankdir=LR; nodesep=0.35; ranksep=0.6; newrank=true;
+  graph [fontname="Century Gothic", fontsize=12];
+  node [shape=box, style="rounded,filled", fillcolor="#F8E5E5", color="#8F0000", fontname="Century Gothic", fontsize=11, margin="0.15,0.08"];
+  edge [color="#555555", fontname="Century Gothic", fontsize=9.5];
+  subgraph cluster_sn { label="ServiceNow instance – CIF"; style="rounded,dashed"; color="#8F0000"; fontcolor="#8F0000";
+    tpl [label="Integration templates\l(acn_cif_template, category TMF)\lTMF621, TMF641, TMF642 …\l", fillcolor="#FBF1F1"];
+    prof [label="Profile messages from templates\lattributes · trigger rules\lmapping · transformations\l", fillcolor="#FBF1F1"];
+    tbl [label="Target tables\lincident · em_alert · wm_order\lsc_req_item · cmdb_ci (IRE) …\l", fillcolor="white"];
+    tpl -> prof [label=" instantiate\n (one message) "]; prof -> tbl [dir=both, label=" mapping "];
+  }
+  subgraph cluster_k { label="Client network – Pontis"; style="rounded,dashed"; color="#555555"; fontcolor="#333333";
+    con [label="tmf connector\lpaths · paging · fields\lPATCH · @type · errors\l"];
+    xsl [label="TMF transformations\lOUT / IN per resource\lstate translation\l"];
+    hub [label="Hub manager\lPOST /hub · renew · DELETE\l"];
+    lis [label="TMF events on the profile endpoint\l/pontis/receive/{interfaceId}\lidentification · dedup · ordering\l"];
+    fac [label="TMF facade (optional)\lprovider role\l", style="rounded,dashed,filled"];
+  }
+  oss [label="On-prem OSS / BSS\lTMF Open APIs\l+ /hub notifications\l", fillcolor="white", color="#777777"];
+  cons [label="On-prem TMF consumers\l(provider role)\l", fillcolor="white", color="#777777", style="rounded,dashed"];
+  prof -> xsl [label=" canonical message\n (ECC / HTTPS) "]; xsl -> con -> oss [label=" REST calls "];
+  hub -> oss [label=" subscribe "]; oss -> lis [label=" events "]; lis -> prof [label=" inbound\n (CIF_IN) "];
+  cons -> fac [style=dashed]; fac -> prof [style=dashed, label=" inbound / sync API "];
+  {rank=same; con; hub; lis; fac}
+}

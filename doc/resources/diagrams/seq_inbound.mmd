@@ -1,0 +1,20 @@
+sequenceDiagram
+  autonumber
+  participant SYS as External system<br/>(pipeline, application…)
+  participant RT as Pontis<br/>inbound route
+  participant ECC as ecc_queue
+  participant CIF as CIF inbound processor
+  participant TBL as Target table<br/>(sc_req_item, incident…)
+  SYS->>RT: /pontis/receive/{interfaceId}, or mail / file / queue / event read by the connector instance
+  RT->>RT: Authenticate, identify the message (XPath rules)
+  RT->>RT: Transformation IN → canonical attributes (ServiceNow values), dedup / ordering rules
+  RT->>ECC: POST input record (topic CIF_IN, name = PROFILE.MESSAGE)
+  ECC->>CIF: Sensor (global Business Rule) → EccSensor
+  CIF->>CIF: Validate attributes, find record by key attributes
+  CIF->>TBL: Inbound mapping: attributes → fields (create / update)
+  CIF->>CIF: Transaction (inbound) → Success / Failed
+  opt acknowledgement required by the source
+    CIF->>ECC: Output record (response_to = input sys_id)
+    RT->>CIF: POST /api/acn_cif/v1/claim
+    RT->>SYS: Acknowledge / ServiceNow reference
+  end

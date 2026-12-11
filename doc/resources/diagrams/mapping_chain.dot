@@ -1,0 +1,23 @@
+digraph G {
+  rankdir=LR; nodesep=0.25; ranksep=0.35; newrank=true;
+  graph [fontname="Century Gothic", fontsize=12];
+  node [shape=box, style="rounded,filled", fillcolor="#F8E5E5", color="#8F0000", fontname="Century Gothic", fontsize=11, margin="0.12,0.06", width=1.9];
+  edge [color="#555555", fontname="Century Gothic", fontsize=9.5];
+  subgraph cluster_i { label="Response to an outbound message, or inbound message"; style="rounded,dashed"; color="#555555"; fontcolor="#333333";
+    r2 [label="Target record\nsame record (response)\nor found by key (inbound)", fillcolor="white"];
+    m2 [label="CIF\nResponse / Inbound mapping\nattribute → field\n+ write mode"];
+    c2 [label="Canonical message\nstatus + attributes", fillcolor="#8F0000", fontcolor="white"];
+    x2 [label="Pontis\ntransformation IN / FAULT\nidentification (XPath)\nvalue translation"];
+    e2 [label="External system\nanswer, webhook,\nSOAP call, message", fillcolor="white", color="#777777"];
+    r2 -> m2 -> c2 -> x2 -> e2 [dir=back];
+  }
+  subgraph cluster_o { label="Outbound request (sync or async)"; style="rounded,dashed"; color="#8F0000"; fontcolor="#8F0000";
+    r1 [label="Target record\nfields · dot-walk\ncatalog variables", fillcolor="white"];
+    m1 [label="CIF\nRequest mapping\nfield → attribute\n+ format"];
+    c1 [label="Canonical message\nheader + attributes", fillcolor="#8F0000", fontcolor="white"];
+    x1 [label="Pontis\ntransformation OUT\nformat + value translation"];
+    e1 [label="External system\nREST / JSON or\nSOAP / XML", fillcolor="white", color="#777777"];
+    r1 -> m1 -> c1 -> x1 -> e1;
+  }
+  {rank=same; r1; r2} {rank=same; m1; m2} {rank=same; c1; c2} {rank=same; x1; x2} {rank=same; e1; e2}
+}

@@ -1,0 +1,35 @@
+<html><head><link rel="stylesheet" href="style.css"></head><body>
+<div class="top"><span class="app">CIF Console</span><span class="crumb">Interface Profiles &rsaquo; pipeline &rsaquo; Dry run</span><span class="sp"></span><span>Scope: acn_cif</span><span class="user">IA</span></div>
+<div class="bar"><h1>Dry run &ndash; pipeline / CREATE_VM</h1><span class="sp"></span><span class="btn">Send to Simulator</span><span class="btn p">Run</span></div>
+<div class="form">
+<div class="f"><label class="m">Target record</label><div class="in">RITM0020417 &ndash; New Virtual Machine <span class="ic">&#128269;</span></div></div>
+<div class="f"><label>Mode</label><div class="in">Build message only (nothing is sent) <span class="ic">&#9662;</span></div></div>
+</div>
+<div class="split">
+<div class="card"><h3>Validation</h3>
+<div><span class="ok">&#10004;</span> Trigger rule: Update, approval changed, condition true</div>
+<div><span class="ok">&#10004;</span> Mandatory attributes present (8 / 8)</div>
+<div><span class="ok">&#10004;</span> Attribute types valid (cpu, ramGb, diskGb: Integer)</div>
+<div><span class="warn">&#9888;</span> Optional attribute <b>costCenter</b> is empty</div>
+<div><span class="ok">&#10004;</span> Channel: ECC Queue, agent karaf.dc1 (heartbeat 20 s ago)</div>
+<div><span class="ok">&#10004;</span> Transformation OUT loaded in Pontis (version 2)</div></div>
+<div class="card"><h3>Canonical message preview</h3><pre class="code">{
+  "header": {
+    "correlationId": "CIF-DRYRUN-0001",
+    "profile": "pipeline",
+    "message": "CREATE_VM",
+    "messageType": "CreateEntry",
+    "execution": "async",
+    "profileVersion": 2,
+    "source": { "table": "sc_req_item",
+                "number": "RITM0020417" }
+  },
+  "attributes": {
+    "requestNumber": "RITM0020417",
+    "hostname": "app-fin-t01",
+    "osTemplate": "rhel9-std",
+    "cpu": 4, "ramGb": 16, "diskGb": 100,
+    "environment": "Test"
+  }
+}</pre></div></div>
+</body></html>

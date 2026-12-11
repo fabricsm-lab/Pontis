@@ -1,0 +1,33 @@
+<html><head><link rel="stylesheet" href="style.css"></head><body>
+<div class="top"><span class="app">CIF Console</span><span class="crumb">Interface Profiles &rsaquo; pipeline &rsaquo; Messages &rsaquo; CREATE_VM</span><span class="sp"></span><span>Scope: acn_cif</span><span class="user">IA</span></div>
+<div class="bar"><h1>Message &ndash; CREATE_VM</h1><span class="tag">Active</span><span class="sp"></span><span class="btn">Dry run</span><span class="btn">Run ATF test</span><span class="btn p">Update</span></div>
+<div class="sec">Definition</div>
+<div class="form">
+<div class="f"><label class="m">Profile</label><div class="in">pipeline <span class="ic">&#128269;</span></div></div>
+<div class="f"><label class="m">Message ID</label><div class="in">CREATE_VM</div></div>
+<div class="f"><label class="m">Message type</label><div class="in">CreateEntry <span class="ic">&#9662;</span></div></div>
+<div class="f"><label class="m">Direction</label><div class="in">Outbound <span class="ic">&#9662;</span></div></div>
+<div class="f"><label class="m">Execution type</label><div class="in">Asynchronous &rarr; ECC Queue <span class="ic">&#9662;</span></div></div>
+<div class="f"><label>Attachments</label><div class="in">None <span class="ic">&#9662;</span></div></div>
+<div class="f"><label class="m">Target table</label><div class="in">sc_req_item <span class="ic">&#128269;</span></div></div>
+<div class="f"><label>Connector settings (http)</label><div class="in">POST /projects/{project}/trigger/pipeline</div></div>
+</div>
+<div class="sec">Trigger rule</div>
+<div class="form"><div class="full">
+<div class="f"><label class="m">When</label><div class="in">Update &nbsp;&middot;&nbsp; fields changed: approval &nbsp;&middot;&nbsp; run once per record <span class="ic">&#9662;</span></div></div>
+<div class="f" style="align-items:start"><label class="m">Condition</label><div class="cond">
+<div class="row"><span class="pill">Item</span><span class="pill">is</span><span class="pill">New Virtual Machine</span><span>AND</span></div>
+<div class="row"><span class="pill">Approval</span><span class="pill">is</span><span class="pill">Approved</span></div></div></div>
+</div></div>
+<div class="tabs"><div class="tab">Attributes (12)</div><div class="tab a">Mapping (12)</div><div class="tab">Trigger rules (1)</div><div class="tab">Transformations (2)</div></div>
+<table><tr><th>Part</th><th>Attribute</th><th>Field (sc_req_item)</th><th>Format</th><th>Write mode</th><th>M</th></tr>
+<tr><td>Request</td><td><a>requestNumber</a></td><td>number</td><td>&ndash;</td><td>&ndash;</td><td>M</td></tr>
+<tr><td>Request</td><td><a>hostname</a></td><td>variables.hostname</td><td>trim, lower</td><td>&ndash;</td><td>M</td></tr>
+<tr><td>Request</td><td><a>osTemplate</a></td><td>variables.os_template</td><td>&ndash;</td><td>&ndash;</td><td>M</td></tr>
+<tr><td>Request</td><td><a>cpu / ramGb / diskGb</a></td><td>variables.cpu / ram_gb / disk_gb</td><td>number</td><td>&ndash;</td><td>M</td></tr>
+<tr><td>Request</td><td><a>environment</a></td><td>variables.environment</td><td>&ndash;</td><td>&ndash;</td><td>M</td></tr>
+<tr><td>Request</td><td><a>costCenter</a></td><td>requested_for.cost_center.code</td><td>&ndash;</td><td>&ndash;</td><td></td></tr>
+<tr><td>Response</td><td><a>pipelineRunId</a></td><td>correlation_id</td><td>&ndash;</td><td>Set</td><td>M</td></tr>
+<tr><td>Response</td><td><a>state</a></td><td>state</td><td>&ndash;</td><td>Set</td><td></td></tr>
+<tr><td>Response</td><td><a>note</a></td><td>work_notes</td><td>&ndash;</td><td>Append</td><td></td></tr></table>
+</body></html>
