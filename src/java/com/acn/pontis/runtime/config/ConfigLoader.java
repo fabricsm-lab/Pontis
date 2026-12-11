@@ -45,6 +45,9 @@ public final class ConfigLoader
 	/** Maximum ids in one <code>IN</code> condition. */
 	public static final int IN_BATCH = 100;
 
+	/** Text of the error of a profile whose connector is not deployed on this node. */
+	public static final String NOT_DEPLOYED = "not deployed on this node";
+
 	private final ServiceNowService service;
 	private final String agent;
 	private final Predicate<String> deployed;
@@ -182,7 +185,7 @@ public final class ConfigLoader
 			}
 			if (!deployed.test(connector.connector()))
 			{
-				errors.put(interfaceId, "connector " + connector.connector() + " not deployed on this node (feature pontis-"
+				errors.put(interfaceId, "connector " + connector.connector() + " " + NOT_DEPLOYED + " (feature pontis-"
 						+ connector.connector() + ")");
 				continue;
 			}
