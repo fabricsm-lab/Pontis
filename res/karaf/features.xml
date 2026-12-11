@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+ Copyright (c) 2026-2027 Pontis for Apache Karaf
+
+ This library, Pontis bundle for Apache Karaf and the ServiceNow Common Integration Framework (CIF),
+ is free software ("Licensed Software"); you can redistribute it and/or modify it under the
+ terms of the GNU Lesser General Public License as published by the Free Software Foundation;
+ either version 2.1 of the License, or (at your option) any later version.
+
+ This library is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+ including but not limited to, the implied warranty of MERCHANTABILITY, NONINFRINGEMENT,
+ or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public License for more details.
+-->
+
+<!--
+  Karaf features of Pontis (template; @...@ tokens are replaced by build.xml, target 6.0.Dist).
+  The Pontis bundle is delivered in pontis-@VERSION@.kar (Maven layout, no Maven repository needed); Camel, SMEasy
+  and the other libraries come from their own feature repositories (Maven repository or their kar):
+    kar:install file:/path/to/smeasy-@SMEASY_VERSION@.kar
+    kar:install file:/path/to/pontis-@VERSION@.kar        (or copy the kar files into deploy/)
+    feature:install pontis                                 (+ pontis-<connector>: one bundle per connector, D-84)
+  then etc/com.acn.pontis.cfg and the local secrets store etc/com.acn.pontis.secrets.cfg (never delivered).
+  SLF4J comes from pax-logging, Config Admin and JAAS from Karaf.
+-->
+<features name="pontis-@VERSION@" xmlns="http://karaf.apache.org/xmlns/features/v1.6.0">
+
+	<repository>mvn:org.apache.camel.karaf/apache-camel/@CAMEL_VERSION@/xml/features</repository>
+	<repository>mvn:org.smeasy/smeasy-features/@SMEASY_VERSION@/xml/features</repository>
+	<!-- Artemis moved to the groupId org.apache.artemis (the org.apache.activemq artifacts are relocation POMs only) -->
+	<repository>mvn:org.apache.artemis/artemis-features/@ARTEMIS_VERSION@/xml/features</repository>
+
+	<!--
+	  Pontis bundle with what every installation needs: SMEasy (ServiceNow adapter), Camel core, HTTPS listener (sync
+	  endpoint, /pontis/receive/{interfaceId}, /pontis/refresh-config), HTTP client (outbound REST / SOAP), Jackson, Saxon-HE (XSLT 2.0/3.0),
+	  JSONata, JMS on ActiveMQ Artemis (broker embedded in the node, default transport), Jasypt (local
+	  secrets store).
+	  -->
+	<feature name="pontis" version="@VERSION@" description="Pontis bundle for the ServiceNow Common Integration Framework">
+		<feature prerequisite="true">wrap</feature>
+		<feature version="@SMEASY_VERSION@">smeasy-snow</feature>
+		<feature version="@CAMEL_VERSION@">camel-core</feature>
+		<feature version="@CAMEL_VERSION@">camel-netty-http</feature>
+		<feature version="@CAMEL_VERSION@">camel-http</feature>
+		<feature version="@CAMEL_VERSION@">camel-jackson</feature>
+		<feature version="@CAMEL_VERSION@">camel-xslt-saxon</feature>
+		<feature version="@CAMEL_VERSION@">camel-jsonata</feature>
+		<feature version="@CAMEL_VERSION@">camel-jms</feature>
+		<!-- embedded broker (D-73, D-85): broker of the feature artemis-core with the configuration of Pontis
+		     (etc/artemis.xml: one CORE acceptor on 127.0.0.1:61616), Jakarta Messaging client for camel-jms;
+		     etc/artemis.xml is written only when missing: an upgrade keeps the local changes (D-100) -->
+		<feature version="@ARTEMIS_VERSION@">artemis-core</feature>
+		<feature version="@ARTEMIS_VERSION@">artemis-jakarta-client</feature>
+		<configfile finalname="etc/artemis.xml" override="false">mvn:com.acn.pontis/pontis-features/@VERSION@/xml/artemis</configfile>
+		<!-- Jasypt is not an OSGi bundle: the wrapped jar of the Camel feature camel-jasypt -->
+		<feature version="@CAMEL_VERSION@">camel-jasypt</feature>
+		<bundle>mvn:com.acn.pontis/pontis/@VERSION@</bundle>
+	</feature>
+
+	<!-- optional transport per profile: topic cif.<PROFILE> and its dead-letter topic on a Kafka cluster -->
+	<feature name="pontis-kafka" version="@VERSION@" description="Pontis Kafka transport">
+		<feature version="@VERSION@">pontis</feature>
+		<feature version="@CAMEL_VERSION@">camel-kafka</feature>
+		<bundle>mvn:com.acn.pontis/pontis-connector-kafka/@VERSION@</bundle>
+	</feature>
+
+	<!-- connector templates other than REST / SOAP (conn-<type> routes), installed only where a profile needs them -->
+	<!--
+	  JDBC connector, with the Oracle JDBC driver delivered for demonstration (libs/jdbc, never in the kar): the build
+	  copies it to system/com/oracle/database/jdbc/ojdbc11/@OJDBC_VERSION@/ (7.0.Deploy) and it is wrapped as a bundle
+	  exporting the oracle.jdbc packages. Other drivers are installed by the Karaf administrator (deploy/ or bundle:install).
+	  -->
+	<feature name="pontis-jdbc" version="@VERSION@" description="Pontis JDBC connector (Oracle driver for demonstration)">
+		<feature version="@VERSION@">pontis</feature>
+		<feature>wrap</feature>
+		<feature version="@CAMEL_VERSION@">camel-sql</feature>
+		<feature version="@CAMEL_VERSION@">camel-jdbc</feature>
+		<bundle dependency="true">wrap:mvn:com.oracle.database.jdbc/ojdbc11/@OJDBC_VERSION@$Bundle-SymbolicName=com.oracle.database.jdbc.ojdbc11&amp;Bundle-Version=@OJDBC_VERSION@&amp;Export-Package=oracle.*;version=@OJDBC_VERSION@&amp;Import-Package=*;resolution:=optional</bundle>
+		<bundle>mvn:com.acn.pontis/pontis-connector-jdbc/@VERSION@</bundle>
+	</feature>
+
+	<feature name="pontis-ldap" version="@VERSION@" description="Pontis LDAP connector">
+		<feature version="@VERSION@">pontis</feature>
+		<feature version="@CAMEL_VERSION@">camel-ldap</feature>
+		<bundle>mvn:com.acn.pontis/pontis-connector-ldap/@VERSION@</bundle>
+	</feature>
+
+	<feature name="pontis-ssh" version="@VERSION@" description="Pontis SSH connector">
+		<feature version="@VERSION@">pontis</feature>
+		<feature version="@CAMEL_VERSION@">camel-ssh</feature>
+		<bundle>mvn:com.acn.pontis/pontis-connector-ssh/@VERSION@</bundle>
+	</feature>
+
+	<feature name="pontis-sftp" version="@VERSION@" description="Pontis SFTP connector">
+		<feature version="@VERSION@">pontis</feature>
+		<feature version="@CAMEL_VERSION@">camel-ftp</feature>
+		<bundle>mvn:com.acn.pontis/pontis-connector-sftp/@VERSION@</bundle>
+	</feature>
+
+	<!-- OData v4 (SAP Gateway, Microsoft Dynamics, other OData services) -->
+	<feature name="pontis-odata" version="@VERSION@" description="Pontis OData connector">
+		<feature version="@VERSION@">pontis</feature>
+		<feature version="@CAMEL_VERSION@">camel-olingo4</feature>
+		<bundle>mvn:com.acn.pontis/pontis-connector-odata/@VERSION@</bundle>
+	</feature>
+
+	<!-- GraphQL APIs (queries and mutations over HTTP) -->
+	<feature name="pontis-graphql" version="@VERSION@" description="Pontis GraphQL connector">
+		<feature version="@VERSION@">pontis</feature>
+		<feature version="@CAMEL_VERSION@">camel-graphql</feature>
+		<bundle>mvn:com.acn.pontis/pontis-connector-graphql/@VERSION@</bundle>
+	</feature>
+
+	<!-- JMS connector towards external ActiveMQ Artemis brokers (the transport broker itself is embedded in pontis, D-73) -->
+	<feature name="pontis-jms" version="@VERSION@" description="Pontis JMS connector (ActiveMQ Artemis)">
+		<feature version="@VERSION@">pontis</feature>
+		<bundle>mvn:com.acn.pontis/pontis-connector-jms/@VERSION@</bundle>
+	</feature>
+
+	<!-- Salesforce: REST / Composite / Bulk API 2.0, Change Data Capture and Platform Events, Apex REST -->
+	<feature name="pontis-salesforce" version="@VERSION@" description="Pontis Salesforce connector">
+		<feature version="@VERSION@">pontis</feature>
+		<feature version="@CAMEL_VERSION@">camel-salesforce</feature>
+		<bundle>mvn:com.acn.pontis/pontis-connector-salesforce/@VERSION@</bundle>
+	</feature>
+
+	<!-- mail: IMAP inbound (messages and attachments), SMTP outbound -->
+	<feature name="pontis-mail" version="@VERSION@" description="Pontis mail connector">
+		<feature version="@VERSION@">pontis</feature>
+		<feature version="@CAMEL_VERSION@">camel-mail</feature>
+		<bundle>mvn:com.acn.pontis/pontis-connector-mail/@VERSION@</bundle>
+	</feature>
+
+</features>

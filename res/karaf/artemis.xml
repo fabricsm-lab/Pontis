@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+ Copyright (c) 2026-2027 Pontis for Apache Karaf
+
+ This library, Pontis bundle for Apache Karaf and the ServiceNow Common Integration Framework (CIF),
+ is free software ("Licensed Software"); you can redistribute it and/or modify it under the
+ terms of the GNU Lesser General Public License as published by the Free Software Foundation;
+ either version 2.1 of the License, or (at your option) any later version.
+
+ This library is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+ including but not limited to, the implied warranty of MERCHANTABILITY, NONINFRINGEMENT,
+ or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public License for more details.
+-->
+
+<!--
+  Broker embedded in the Pontis node (D-73, D-85): etc/artemis.xml, read by the Artemis broker of the feature artemis-core
+  (PID org.apache.activemq.artemis, name "local"); journal in ${karaf.data}/artemis/local.
+  - one acceptor, CORE protocol only, on the loopback interface: only the node itself connects
+    (jms.broker.url = tcp://127.0.0.1:61616); the broker waits for every protocol named by an acceptor, so no other
+    protocol is listed;
+  - users and roles from the Karaf JAAS realm (domain karaf): the Pontis account has the role "pontis";
+  - redelivery, DLQ per profile (cif.<PROFILE>.DLQ) and the FAILED response are handled by the Pontis routes, not
+    by the broker: max-delivery-attempts = -1 on the cif queues.
+-->
+<configuration xmlns="urn:activemq" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+			   xsi:schemaLocation="urn:activemq /schema/artemis-configuration.xsd">
+
+	<core xmlns="urn:activemq:core">
+
+		<persistence-enabled>true</persistence-enabled>
+		<journal-type>NIO</journal-type>
+		<paging-directory>./paging</paging-directory>
+		<bindings-directory>./bindings</bindings-directory>
+		<journal-directory>./journal</journal-directory>
+		<large-messages-directory>./large-messages</large-messages-directory>
+		<journal-datasync>true</journal-datasync>
+		<journal-min-files>2</journal-min-files>
+		<journal-pool-files>10</journal-pool-files>
+		<journal-file-size>10M</journal-file-size>
+
+		<!-- stop accepting messages above 90% of the disk; messages above the memory limit are paged to disk -->
+		<max-disk-usage>90</max-disk-usage>
+		<global-max-size>100Mb</global-max-size>
+
+		<acceptors>
+			<acceptor name="pontis">tcp://127.0.0.1:61616?protocols=CORE</acceptor>
+		</acceptors>
+
+		<security-settings>
+			<security-setting match="#">
+				<permission type="createNonDurableQueue" roles="pontis,admin"/>
+				<permission type="deleteNonDurableQueue" roles="pontis,admin"/>
+				<permission type="createDurableQueue" roles="pontis,admin"/>
+				<permission type="deleteDurableQueue" roles="pontis,admin"/>
+				<permission type="createAddress" roles="pontis,admin"/>
+				<permission type="deleteAddress" roles="pontis,admin"/>
+				<permission type="consume" roles="pontis,admin"/>
+				<permission type="browse" roles="pontis,admin"/>
+				<permission type="send" roles="pontis,admin"/>
+				<permission type="manage" roles="admin"/>
+			</security-setting>
+		</security-settings>
+
+		<address-settings>
+			<address-setting match="cif.#">
+				<max-delivery-attempts>-1</max-delivery-attempts>
+				<redelivery-delay>0</redelivery-delay>
+				<auto-create-queues>true</auto-create-queues>
+				<auto-create-addresses>true</auto-create-addresses>
+				<auto-delete-queues>false</auto-delete-queues>
+				<auto-delete-addresses>false</auto-delete-addresses>
+				<address-full-policy>PAGE</address-full-policy>
+			</address-setting>
+			<address-setting match="#">
+				<dead-letter-address>DLQ</dead-letter-address>
+				<expiry-address>ExpiryQueue</expiry-address>
+				<address-full-policy>PAGE</address-full-policy>
+			</address-setting>
+		</address-settings>
+
+		<addresses>
+			<address name="DLQ">
+				<anycast>
+					<queue name="DLQ"/>
+				</anycast>
+			</address>
+			<address name="ExpiryQueue">
+				<anycast>
+					<queue name="ExpiryQueue"/>
+				</anycast>
+			</address>
+		</addresses>
+
+	</core>
+</configuration>

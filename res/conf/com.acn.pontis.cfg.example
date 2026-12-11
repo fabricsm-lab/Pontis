@@ -1,0 +1,74 @@
+# Copyright (c) 2026-2027 Pontis for Apache Karaf
+#
+# Local configuration of a Pontis node, PID com.acn.pontis (copy to etc/com.acn.pontis.cfg).
+# Changes are applied without restart; a configuration with errors is refused and the node keeps the previous one.
+# Durations accept ms, s, m, h; without unit: milliseconds for intervals and timeouts, seconds for leases,
+# lifetimes and the heartbeat.
+# Never write a secret here: store it with acn:secret-set and give karaf:<alias>, or leave the key out for the
+# standard alias (sn.password, sn.oauth.clientSecret, auth.system.password).
+#################################################################
+
+# ECC agent of this backend: must be the agent created in CIF (Operations > Agents)
+sn.agent = karaf.dc1
+#node.id = pontis-dc1-01
+# Scope of the CIF application: acn_cif, or x_<prefix>_acn_cif on a developer instance
+#cif.scope = acn_cif
+
+# ServiceNow instance: written by the pairing (acn:pairing-code, D-65), together with the credentials in the local
+# store (sn.password or sn.oauth.clientSecret, auth.system.password). A node without sn.instanceUrl is not paired.
+#sn.instanceUrl = https://dev12345.service-now.com
+#cif.instanceId = <instance_id of the instance>
+#sn.auth.type = BASIC
+#sn.username = pontis.karaf.dc1
+#sn.oauth.tokenUrl = /oauth_token.do
+#sn.oauth.clientId = pontis-integration
+
+# Asynchronous channel (ECC Queue)
+ecc.poll.interval = 2000ms
+ecc.poll.batchSize = 50
+ecc.poll.maxInFlight = 500
+ecc.claim.lease = 300s
+ecc.topic.out = CIF
+ecc.topic.in = CIF_IN
+# time a processed correlationId is kept: a duplicate gets CIF-409 with the previous status
+idempotency.retention = 168h
+# dedup and ordering entries of the inbound messages (D-103)
+inbound.retention = 168h
+# limit of one transformation run (D-95)
+transform.timeout = 5s
+
+# Transport: activemq (Artemis embedded in the node, D-73) or kafka
+transport.default = activemq
+jms.broker.url = tcp://127.0.0.1:61616
+# broker account of Pontis (JAAS user with role pontis, created by acn:broker-account; password in the local store)
+jms.username = pontis
+#kafka.bootstrapServers = kafka1:9092,kafka2:9092
+
+# HTTPS listener (sync, inbound, management), context /pontis (D-36)
+listen.address = 0.0.0.0
+listen.port = 4569
+listen.context = /pontis
+listen.protocols = TLSv1.2,TLSv1.3
+# server certificate (PKCS12); password: acn:secret-set ssl.keystore.password
+ssl.keystore = etc/keystores/pontis-server.p12
+# optional trusted client CAs (external systems); the certificate of the paired instance is always trusted
+#ssl.truststore = etc/keystores/client-ca.p12
+
+# Synchronous channel
+sync.path = /cif/v1/sync
+sync.maxTimeout = 30000ms
+sync.auth.type = OAUTH2
+
+# Tokens issued to the external systems (/pontis/auth/token)
+auth.token.lifetime = 900s
+auth.refreshToken.lifetime = 86400s
+# account of the calls of CIF to this node, created by the pairing (password in the local store)
+#auth.system.user = cif-dc1
+
+# Heartbeat
+heartbeat.interval = 60s
+
+# Local secrets store (never in Git, never in a backup sent outside)
+secrets.file = etc/com.acn.pontis.secrets.cfg
+secrets.masterKey.env = ACN_SECRETS_KEY
+keystore.dir = etc/keystores
