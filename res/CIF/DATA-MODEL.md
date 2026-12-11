@@ -90,6 +90,9 @@ non-persisted dialog "Set secret", which sends it at once to the backend (`/pont
 | outbound_uri | Outbound URI | Str(1000) | | REST: URI template; SOAP: endpoint, operation, SOAPAction |
 | connector_settings | Connector settings | JSON | | values of the level `message` properties of the connector of the profile (1.12), e.g. SQL statement, file name pattern, mail subject, SOQL query; edited in a form built from the catalog (D-66) |
 | attachments | Attachments | Choice (optional) | | outbound only: `none` None (default), `all` All attachments of the target record, `new` Attachments added since the last successful send (D-67) |
+| simulator_response | Simulator response | Str(65000) | | sample body (JSON or XML) answered to the outbound message when the profile is in simulator mode; IN or FAULT run on it (D-105) |
+| simulator_status | Simulator status | Int | | HTTP status of the sample answer, default 200 (2xx success, 401/403 FAULT, 408/429/502/503/504 retried, others FAULT) (D-105) |
+| simulator_delay | Simulator delay (ms) | Int | | delay before the sample answer, default 0; beyond the timeout of the call → CIF-504 (D-105) |
 | template | Template | Ref → acn_cif_template | | template the message was instantiated from; empty for custom messages (D-60) |
 | template_version | Template version | Str(20) | | version of the template at instantiation; a newer template version is shown as update available, never applied automatically |
 | status | Status | Choice | M | `active` Active, `inactive` Inactive; default `inactive` |

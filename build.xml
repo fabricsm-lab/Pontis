@@ -113,7 +113,7 @@
 	<pathconvert property="junit.jar" setonempty="false">
 		<fileset dir="${libs.tools.dir}" includes="junit-platform-console-standalone-*.jar" erroronmissingdir="false"/>
 	</pathconvert>
-	<property name="bundle.activator" value="com.acn.pontis.core.PontisActivator"/>
+	<property name="bundle.activator" value="com.acn.pontis.runtime.PontisActivator"/>
 	<available file="${res.dir}/karaf/features.xml" property="has.features"/>
 
 
@@ -213,7 +213,7 @@
 	Bundle-Activator is set only when the activator class is compiled. -->
 	<target name="2.1.Bundle-JAR" depends="2.0.Compile" description="Build the pontis bundle">
 		<condition property="bundle.activator.header" value="Bundle-Activator: ${bundle.activator}" else="">
-			<available file="${build.classes.dir}/com/acn/pontis/core/PontisActivator.class"/>
+			<available file="${build.classes.dir}/com/acn/pontis/runtime/PontisActivator.class"/>
 		</condition>
 
 		<mkdir dir="${build.temp.dir}/bundles"/>
@@ -233,7 +233,7 @@ Bundle-Description: ${project.description}
 Bundle-Version: ${project.version}
 Bundle-License: LGPL-2.1-or-later
 Import-Package: *
-Export-Package: com.acn.pontis.connector.spi;version=${project.version}
+Export-Package: com.acn.pontis.api.connector;version=${project.version}
 Karaf-Commands: com.acn.pontis.shell
 Automatic-Module-Name: com.acn.pontis
 Product-Name: ${project.name}

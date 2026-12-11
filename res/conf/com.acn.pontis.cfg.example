@@ -49,6 +49,8 @@ listen.address = 0.0.0.0
 listen.port = 4569
 listen.context = /pontis
 listen.protocols = TLSv1.2,TLSv1.3
+# largest body accepted by the listener, MB (inbound files, D-104)
+listen.maxBodyMb = 64
 # server certificate (PKCS12); password: acn:secret-set ssl.keystore.password
 ssl.keystore = etc/keystores/pontis-server.p12
 # optional trusted client CAs (external systems); the certificate of the paired instance is always trusted

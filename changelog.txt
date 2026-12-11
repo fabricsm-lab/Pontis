@@ -1,89 +1,113 @@
 1.0.1
 =====
-22. Inbound channel (D-103): route inbound-receive, POST /pontis/receive/{interfaceId}; authentication of the
-    profile, JSON read in its W3C XML representation, identification by the XPath rules of the inbound messages,
-    IN, mandatory attributes; async: dedup and ordering rules (local store data/pontis/inbound, inbound.retention),
-    ECC input record CIF_IN, acknowledgement ack_status; sync: CIF sync call within the message timeout, OUT;
-    errors through the FAULT transformations. Inbound correlationIds PNT-yyyy-xxxxxxxxxxxx (envelope contract).
-21. Token service and inbound authentication (D-102): /pontis/auth/token (client_credentials,
+24. Management operations: dead-letter queues listed, reprocessed (idempotency entry back in
+    processing, new result completed with the reprocess flag) and deleted with a reason,
+    audited; connectivity test of a profile (connector SPI test, http: dns, tcp / tls, token,
+    health); secrets set from CIF for profiles of level Standard; connectors deployed and state
+    of the connector instances.
+23. Inbound files and simulator: files received as multipart or base64, checked against the
+    types and size of the profile (CIF-413), uploaded to the ECC input record (processing, then
+    ready with the attachment references) or to the target record of the synchronous answer;
+    listen.maxBodyMb. Simulator mode of a profile: the connector call is replaced by the sample
+    answer of the message (simulator_response, simulator_status, simulator_delay), IN / FAULT
+    run on it.
+22. Inbound channel: route inbound-receive, POST /pontis/receive/{interfaceId}; authentication
+    of the profile, JSON read in its W3C XML representation, identification by the XPath rules
+    of the inbound messages, IN, mandatory attributes; async: dedup and ordering rules (local
+    store data/pontis/inbound, inbound.retention), ECC input record CIF_IN, acknowledgement
+    ack_status; sync: CIF sync call within the message timeout, OUT; errors through the FAULT
+    transformations. Inbound correlationIds PNT-yyyy-xxxxxxxxxxxx (envelope contract).
+21. Token service and inbound authentication: /pontis/auth/token (client_credentials,
     refresh_token) and /pontis/auth/revoke, opaque tokens in memory by SHA-256, revoked at use
-    when the credentials of the profile changed; /pontis/cif/v1/tokens/revoke and acn:token-revoke; OAUTH2 on the sync and management calls of CIF;
-    inbound Basic, bearer and HMAC authentication; inbound settings in the catalog of the http connector.
-20. Synchronous channel (D-101): route sync-receive, POST /pontis/cif/v1/sync/{messageId}, checks of the call,
-    timeout cascade from the message timeout, sync.maxTimeout and send_timeout, answers of D-50.
-    Listener: bodies read raw, a form body is never decoded (a malformed one closed the connection).
-19. Upgrade of a node (D-100): procedure kar:install, feature:install -u, kar:uninstall of the old version, with
-    rollback (README); the channel waits for the calls in progress when it stops (longest send_timeout + 15 s,
-    at least 45 s); etc/artemis.xml written only when missing (local changes kept).
-18. Paging of GetEntryList in the http connector (offset, cursor, next link; pages merged before IN;
-    paging.maxPages) and outbound files (D-67, D-99): download through the Attachment API, check of type, size
-    and SHA-256, multipart or base64 at a JSON path.
-17. Outbound execution (D-97, D-98): connector SPI execute (ConnectorCall, ConnectorResult, ConnectorException);
-    OutboundExecutor (request defaults and mandatory attributes, OUT, headers static / attribute / parameter /
-    secret / generator, outbound URI template, connector, IN or FAULT, Retry-After); built-in http connector with
-    Apache HttpClient 5: REST and SOAP, Basic, OAuth2 (client credentials, password), API key, mutual TLS, trust
-    certificate of the connector instance, HTTP and SOCKS5 proxy, mapping of the answers to CIF codes.
-16. Transformation engine (D-95): XSLT 2.0 / 3.0 (Saxon-HE) and JSONata for the OUT, IN and FAULT
-    transformations, chained in order; attributes read through cif:attr / cif:group ($attr / $group), undeclared
-    names refused; JSON results from the W3C XML representation; defaults without transformation (JSON paths);
-    sandbox (no file, network, collection or result-document, no DOCTYPE); limit transform.timeout (5s).
-    Analysis POST /pontis/cif/v1/analyze: compile errors with their line, unknown or foreign attributes, unused
-    mandatory attributes, attributes produced by IN / FAULT. JAAS password hashing is an installation step (D-96).
-15. Profile routes on the embedded broker (D-94): connection with the account jms.username / karaf:jms.password
-    (command acn:broker-account), ecc-poll route, one transacted route cif-<PROFILE> per profile with rate
-    limit, retries as scheduled deliveries, dead-letter queue cif.<PROFILE>.DLQ with FAILED response, pause
-    (route stopped, messages kept), profile max_in_flight; acn:config-info shows the channel and the routes.
-14. Asynchronous channel, first part (D-47, D-49, D-93): CIF claim and complete operations;
-    persistent idempotency store (one file per correlationId, idempotency.retention; the response stays
-    in memory, encrypted, until CIF takes it); EccService polls while the node has room
-    (ecc.poll.maxInFlight), validates each output record (name = message id), answers a duplicate with
-    CIF-409 and the previous status, completes every record (error for an unreadable envelope, FAILED
-    response otherwise) and retries a completion CIF did not take.
-13. HTTPS listener of the node (D-92): Camel netty-http on listen.port under listen.context, route
-    mgmt-listener; server certificate from ssl.keystore (password ssl.keystore.password in the local
-    store); client certificates wanted, trusted: the certificate of the paired instance
-    (keystore.dir/cif-instance.pem) and ssl.truststore. Management API: POST /pontis/cif/v1/pairing
-    (no credentials, the code is the proof), GET /pontis/cif/v1/health and POST /pontis/refresh-config
-    (contract, X-CIF-Instance, pinned client certificate, Basic auth.system.user). The pairing answer
-    carries the server certificate. The listener starts also on an unpaired node and restarts with
-    each configuration; acn:config-info shows its state.
-12. Karaf commands acn:pairing-code (--instance, --force), acn:pairing-info, acn:pairing-revoke,
-    acn:config-info, acn:config-refresh, and acn:secret-check --profile <interface_id>.
-11. Pairing with a ServiceNow instance (D-65, D-88): one-time code bound to the instance URL (15 min,
-    single use, 5 wrong codes block), HMAC proof sent to pairing/confirm, credentials stored in the local
-    store, instance URL and identity written to etc/com.acn.pontis.cfg; X-CIF-Instance check. A node
-    without sn.instanceUrl starts unpaired. The pairing/confirm call goes through SMEasy without
-    authentication (auth.type = none, D-91).
-10. Heartbeat of the node (D-26, D-31): state of the node and of its profiles (missing secrets, secret
-    versions, never values), connector catalog published when it changes, configuration reloaded when
-    CIF reports another version. Versions of the secrets kept in the local store.
-09. Connection to CIF over SMEasy: Table API and CIF REST API 1.0 with the contract headers, errors
-    mapped to CIF codes; configuration of the agent loaded as one snapshot (D-89), new key cif.scope.
-08. Karaf commands acn:secret-set (value asked twice without echo), acn:secret-list (aliases and
-    time of the last change, never the values), acn:secret-check (Pontis credentials or given
-    aliases), acn:secret-delete; every change audit-logged with the user (logger com.acn.pontis.audit).
-07. Local secrets store (D-69, D-87): etc/com.acn.pontis.secrets.cfg written by Pontis (mode 600,
-    atomic replace) and applied without restart; Jasypt PBEWITHHMACSHA512ANDAES_256 with random IV,
-    master key from the environment (at least 32 characters); karaf:<alias> references resolved by
-    SecretResolver, CIF-424 for a missing alias.
-06. Canonical envelope (contract 1.0): Envelope, Header, CifError and EnvelopeCodec, which reads,
-    validates (rules of envelope.schema.json, D-86) and writes envelopes; CIF error codes with their
-    HTTP status (CifException), messages masked.
-05. Embedded broker (D-85): feature pontis installs the Artemis broker (artemis-core, groupId
+    when the credentials of the profile changed; /pontis/cif/v1/tokens/revoke and
+    acn:token-revoke; OAUTH2 on the sync and management calls of CIF; inbound Basic, bearer and
+    HMAC authentication; inbound settings in the catalog of the http connector.
+20. Synchronous channel: route sync-receive, POST /pontis/cif/v1/sync/{messageId}, checks of
+    the call, timeout cascade from the message timeout, sync.maxTimeout and send_timeout, HTTP
+    status mapped from the CIF error code. Listener: bodies read raw, a form body is never
+    decoded (a malformed one closed the connection).
+19. Upgrade of a node: procedure kar:install, feature:install -u, kar:uninstall of the old
+    version, with rollback (README); the channel waits for the calls in progress when it stops
+    (longest send_timeout + 15 s, at least 45 s); etc/artemis.xml written only when missing
+    (local changes kept).
+18. Paging of GetEntryList in the http connector (offset, cursor, next link; pages merged
+    before IN; paging.maxPages) and outbound files: download through the Attachment API, check
+    of type, size and SHA-256, multipart or base64 at a JSON path.
+17. Outbound execution: connector SPI execute (ConnectorCall, ConnectorResult,
+    ConnectorException); OutboundExecutor (request defaults and mandatory attributes, OUT,
+    headers static / attribute / parameter / secret / generator, outbound URI template,
+    connector, IN or FAULT, Retry-After); built-in http connector with Apache HttpClient 5:
+    REST and SOAP, Basic, OAuth2 (client credentials, password), API key, mutual TLS, trust
+    certificate of the connector instance, HTTP and SOCKS5 proxy, mapping of the answers to CIF
+    codes.
+16. Transformation engine: XSLT 2.0 / 3.0 (Saxon-HE) and JSONata for the OUT, IN and FAULT
+    transformations, chained in order; attributes read through cif:attr / cif:group ($attr /
+    $group), undeclared names refused; JSON results from the W3C XML representation; defaults
+    without transformation (JSON paths); sandbox (no file, network, collection or
+    result-document, no DOCTYPE); limit transform.timeout (5s). Analysis POST
+    /pontis/cif/v1/analyze: compile errors with their line, unknown or foreign attributes,
+    unused mandatory attributes, attributes produced by IN / FAULT. JAAS password hashing is an
+    installation step.
+15. Profile routes on the embedded broker: connection with the account jms.username /
+    karaf:jms.password (command acn:broker-account), ecc-poll route, one transacted route
+    cif-<PROFILE> per profile with rate limit, retries as scheduled deliveries, dead-letter
+    queue cif.<PROFILE>.DLQ with FAILED response, pause (route stopped, messages kept), profile
+    max_in_flight; acn:config-info shows the channel and the routes.
+14. Asynchronous channel, first part: CIF claim and complete operations; persistent idempotency
+    store (one file per correlationId, idempotency.retention; the response stays in memory,
+    encrypted, until CIF takes it); EccService polls while the node has room
+    (ecc.poll.maxInFlight), validates each output record (name = message id), answers a
+    duplicate with CIF-409 and the previous status, completes every record (error for an
+    unreadable envelope, FAILED response otherwise) and retries a completion CIF did not take.
+13. HTTPS listener of the node: Camel netty-http on listen.port under listen.context, route
+    mgmt-listener; server certificate from ssl.keystore (password ssl.keystore.password in the
+    local store); client certificates wanted, trusted: the certificate of the paired instance
+    (keystore.dir/cif-instance.pem) and ssl.truststore. Management API: POST
+    /pontis/cif/v1/pairing (no credentials, the code is the proof), GET /pontis/cif/v1/health
+    and POST /pontis/refresh-config (contract, X-CIF-Instance, pinned client certificate, Basic
+    auth.system.user). The pairing answer carries the server certificate. The listener starts
+    also on an unpaired node and restarts with each configuration; acn:config-info shows its
+    state.
+12. Karaf commands acn:pairing-code (--instance, --force), acn:pairing-info,
+    acn:pairing-revoke, acn:config-info, acn:config-refresh, and acn:secret-check --profile
+    <interface_id>.
+11. Pairing with a ServiceNow instance: one-time code bound to the instance URL (15 min, single
+    use, 5 wrong codes block), HMAC proof sent to pairing/confirm, credentials stored in the
+    local store, instance URL and identity written to etc/com.acn.pontis.cfg; X-CIF-Instance
+    check. A node without sn.instanceUrl starts unpaired. The pairing/confirm call goes through
+    SMEasy without authentication (auth.type = none).
+10. Heartbeat of the node: state of the node and of its profiles (missing secrets, secret
+    versions, never values), connector catalog published when it changes, configuration
+    reloaded when CIF reports another version. Versions of the secrets kept in the local store.
+09. Connection to CIF over SMEasy: Table API and CIF REST API 1.0 with the contract headers,
+    errors mapped to CIF codes; configuration of the agent loaded as one snapshot, new key
+    cif.scope.
+08. Karaf commands acn:secret-set (value asked twice without echo), acn:secret-list (aliases
+    and time of the last change, never the values), acn:secret-check (Pontis credentials or
+    given aliases), acn:secret-delete; every change audit-logged with the user (logger
+    com.acn.pontis.audit).
+07. Local secrets store: etc/com.acn.pontis.secrets.cfg written by Pontis (mode 600, atomic
+    replace) and applied without restart; Jasypt PBEWITHHMACSHA512ANDAES_256 with random IV,
+    master key from the environment (at least 32 characters); karaf:<alias> references resolved
+    by SecretResolver, CIF-424 for a missing alias.
+06. Canonical envelope (contract 1.0): Envelope, Header, CifError and EnvelopeCodec, which
+    reads, validates (rules of envelope.schema.json) and writes envelopes; CIF error codes with
+    their HTTP status (CifException), messages masked.
+05. Embedded broker: feature pontis installs the Artemis broker (artemis-core, groupId
     org.apache.artemis) and the Jakarta client, with the etc/artemis.xml of Pontis (one CORE
     acceptor on 127.0.0.1:61616, journal in data/artemis/local); jms.broker.url default
     tcp://127.0.0.1:61616; Jasypt from the Camel feature camel-jasypt (wrapped jar).
-04. Connector bundles (D-84): one OSGi bundle com.acn.pontis.connector.<name> per folder of
+04. Connector bundles: one OSGi bundle com.acn.pontis.connector.<name> per folder of
     src/connectors, built by the target 2.2.Connectors (pontis-connector-<name>.jar) and put in
-    the kar; each feature pontis-<name> installs its connector bundle. The Pontis bundle exports
-    only the connector SPI (com.acn.pontis.connector.spi).
+    the kar; each feature pontis-<name> installs its connector bundle. The Pontis bundle
+    exports only the connector SPI (com.acn.pontis.connector.spi).
 03. Connector SPI and registry: PontisConnector, ConnectorDescriptor and PropertyDescriptor
     (catalog tables acn_cif_connector / acn_cif_connector_property); ConnectorRegistry tracks
     the connector services of the node and signals each change of the catalog.
 02. Local configuration (PID com.acn.pontis, etc/com.acn.pontis.cfg): validated on each change
     and applied without restart; a configuration with errors is refused and the node keeps the
     previous one; durations with unit (ms, s, m, h); a secret written in clear in the file is
-    refused (rule 2); template res/conf/com.acn.pontis.cfg.example. Masking of the secrets in
-    logs and texts (Masking).
+    refused; template res/conf/com.acn.pontis.cfg.example. Masking of the secrets in logs and
+    texts (Masking).
 01. Bundle skeleton: PontisActivator (Config Admin service, connector registry), version from
     the build; fix of the build, Bundle-Activator was never written in the manifest.
