@@ -1,0 +1,447 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  Copyright (c) 2026-2027 Pontis for Apache Karaf
+
+  This library, Pontis bundle for Apache Karaf and the ServiceNow Common Integration Framework (CIF),
+  is free software ("Licensed Software"); you can redistribute it and/or modify it under the
+  terms of the GNU Lesser General Public License as published by the Free Software Foundation;
+  either version 2.1 of the License, or (at your option) any later version.
+
+  This library is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+  including but not limited to, the implied warranty of MERCHANTABILITY, NONINFRINGEMENT,
+  or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public License for more details.
+  -->
+
+<project name="Pontis" basedir="." xmlns:if="ant:if" xmlns:unless="ant:unless">
+
+	<!-- Environment properties -->
+	<property environment="env"/>
+
+	<!-- Load core properties and attributes -->
+	<property file="${basedir}/core.properties"/>
+
+	<!-- Local build settings of this machine (optional, not in git): deployment.path = Karaf home used for testing -->
+	<property file="${basedir}/build.properties"/>
+
+	<!-- Java release used for compilation (can be overwritten in core.properties) -->
+	<property name="compiler.release" value="17"/>
+
+	<!-- Define build folder -->
+	<property name="build.dir" value="${basedir}/.out"/>
+	<property name="build.temp.dir" value="${build.dir}/temp"/>
+	<property name="build.classes.dir" value="${build.dir}/classes"/>
+	<property name="build.test.dir" value="${build.dir}/test-classes"/>
+	<property name="build.reports.dir" value="${build.dir}/reports"/>
+
+	<!-- Define sources folder (static and generated files) -->
+	<property name="src.dir" value="${basedir}/src"/>
+	<property name="src.java.dir" value="${src.dir}/java"/>
+	<property name="src.test.dir" value="${src.dir}/test"/>
+	<!-- one folder per optional connector (D-84): src/connectors/<name>/com/acn/pontis/connector/<name>/... -->
+	<property name="src.connectors.dir" value="${src.dir}/connectors"/>
+
+	<!-- Define libraries folder (runtime libraries in libs, build tools in libs/tools, OSGi and Karaf APIs needed
+	only to compile in libs/osgi, SMEasy bundles in libs/smeasy) -->
+	<property name="libs.dir" value="${basedir}/libs"/>
+	<property name="libs.tools.dir" value="${libs.dir}/tools"/>
+	<property name="libs.osgi.dir" value="${libs.dir}/osgi"/>
+	<property name="libs.smeasy.dir" value="${libs.dir}/smeasy"/>
+
+	<!-- SMEasy distribution built by the sibling project (source of libs/smeasy, see 1.1.Libs-SMEasy) -->
+	<property name="smeasy.dist.dir" value="${basedir}/../SMEasy/.out/dist/smeasy/libs"/>
+
+	<!-- Define resources folder: res/conf = configuration templates (etc/*.cfg.example), res/karaf = feature repository -->
+	<property name="res.dir" value="${basedir}/res"/>
+
+	<!-- Define distribution folder (static and generated files) -->
+	<property name="dist.dir" value="${build.dir}/dist/${project.name}"/>
+	<property name="dist.cfg.dir" value="${dist.dir}/etc"/>
+	<property name="dist.doc.dir" value="${dist.dir}/docs"/>
+	<property name="dist.libs.dir" value="${dist.dir}/libs"/>
+	<property name="dist.karaf.dir" value="${dist.dir}/karaf"/>
+
+	<!-- Define deployment folder: home of a local Karaf used for testing -->
+	<property name="deploy.dir" value="${deployment.path}"/>
+
+	<!-- versions of the feature repositories and bundles referenced by res/karaf/features.xml (SMEasy: from ../SMEasy) -->
+	<property file="${basedir}/../SMEasy/core.properties" prefix="smeasy"/>
+	<property name="smeasy.version" value="${smeasy.project.version}"/>
+	<property name="camel.version" value="4.18.4"/>
+	<property name="artemis.version" value="2.57.0"/>
+	<property name="jasypt.version" value="1.9.3"/>
+	<!-- Oracle JDBC driver of libs/jdbc (demonstration only, never in the kar), wrapped by the feature pontis-jdbc -->
+	<property name="ojdbc.version" value="23.26.4.0.0"/>
+	<property name="libs.jdbc.dir" value="${libs.dir}/jdbc"/>
+
+	<property name="kar.dir" value="${build.temp.dir}/kar"/>
+	<property name="kar.repository.dir" value="${kar.dir}/repository"/>
+
+	<!-- ant-contrib (foreach over the connector folders) -->
+	<taskdef resource="net/sf/antcontrib/antcontrib.properties">
+		<classpath>
+			<fileset dir="${libs.tools.dir}" includes="ant-contrib*.jar"/>
+		</classpath>
+	</taskdef>
+
+	<!-- Compute the OSGi headers (Import-Package with version ranges) of the bundle -->
+	<taskdef classname="aQute.bnd.ant.BndTask" name="bnd">
+		<classpath>
+			<fileset dir="${libs.tools.dir}" includes="biz.aQute.bnd-*.jar" erroronmissingdir="false"/>
+		</classpath>
+	</taskdef>
+
+
+	<!-- Runtime libraries needed to compile the sources -->
+	<path id="classpath.bin">
+		<fileset dir="${libs.dir}" includes="*.jar"/>
+		<fileset dir="${libs.osgi.dir}" includes="*.jar" erroronmissingdir="false"/>
+		<fileset dir="${libs.smeasy.dir}" includes="*.jar" erroronmissingdir="false"/>
+	</path>
+
+
+	<!-- Libraries and classes needed to compile and run the tests -->
+	<path id="classpath.test">
+		<path refid="classpath.bin"/>
+		<pathelement location="${build.classes.dir}"/>
+		<fileset dir="${libs.tools.dir}" includes="junit-platform-console-standalone-*.jar" erroronmissingdir="false"/>
+	</path>
+
+
+	<!-- Availability of test sources, test engine, bundle activator and feature repository -->
+	<available file="${src.test.dir}" type="dir" property="has.tests"/>
+	<pathconvert property="junit.jar" setonempty="false">
+		<fileset dir="${libs.tools.dir}" includes="junit-platform-console-standalone-*.jar" erroronmissingdir="false"/>
+	</pathconvert>
+	<property name="bundle.activator" value="com.acn.pontis.core.PontisActivator"/>
+	<available file="${res.dir}/karaf/features.xml" property="has.features"/>
+
+
+	<!-- Cleans up the compiled classes and the distribution files. -->
+	<target name="0.Clean" description="Cleans up the compiled classes and the distribution files">
+		<delete dir="${build.classes.dir}"/>
+		<delete dir="${build.test.dir}"/>
+		<delete dir="${build.dir}/connectors"/>
+		<delete dir="${build.reports.dir}"/>
+		<delete dir="${build.temp.dir}"/>
+		<delete dir="${dist.dir}"/>
+		<delete file="${build.dir}/${project.name}-${project.version}.zip"/>
+	</target>
+
+
+	<!-- Initializes the build. -->
+	<target name="1.0.Init" description="Initialize environment for tasks executed on this module">
+		<tstamp/>
+
+		<delete dir="${build.temp.dir}"/>
+		<mkdir dir="${build.temp.dir}"/>
+		<mkdir dir="${build.classes.dir}"/>
+		<mkdir dir="${src.java.dir}"/>
+		<mkdir dir="${dist.dir}"/>
+		<mkdir dir="${dist.cfg.dir}"/>
+		<mkdir dir="${dist.doc.dir}"/>
+		<mkdir dir="${dist.libs.dir}"/>
+
+		<echo message="---------- ${project.name} - ${project.fullname}, version ${project.version} ----------"/>
+		<echo message=""/>
+		<echo message="basedir = ${basedir}"/>
+		<echo message="java.home = ${java.home}"/>
+		<echo message="java.release = ${compiler.release}"/>
+		<echo message="os = ${os.name}"/>
+		<echo message=""/>
+	</target>
+
+
+	<!-- Copies the SMEasy bundles (core, snow, osgi) from the distribution of ../SMEasy into libs/smeasy (not part of the
+	build chain: run it after a new SMEasy build). -->
+	<target name="1.1.Libs-SMEasy" description="Copy the SMEasy bundles from ../SMEasy/.out/dist into libs/smeasy">
+		<fail message="SMEasy distribution not found in ${smeasy.dist.dir}: build SMEasy first (ant 3.0.Bin) or set -Dsmeasy.dist.dir">
+			<condition>
+				<not>
+					<available file="${smeasy.dist.dir}" type="dir"/>
+				</not>
+			</condition>
+		</fail>
+		<delete quiet="true">
+			<fileset dir="${libs.smeasy.dir}" includes="smeasy-*.jar" erroronmissingdir="false"/>
+		</delete>
+		<copy todir="${libs.smeasy.dir}">
+			<fileset dir="${smeasy.dist.dir}" includes="smeasy-core.jar,smeasy-snow.jar,smeasy-osgi.jar"/>
+		</copy>
+	</target>
+
+
+	<!-- Compiles all sources. -->
+	<target name="2.0.Compile" depends="1.0.Init" description="Compile the bundle sources">
+		<javac classpathref="classpath.bin" srcdir="${src.java.dir}" destdir="${build.classes.dir}"
+			   release="${compiler.release}" encoding="UTF-8" includeantruntime="false"
+			   debug="${compiler.debug}" deprecation="${compiler.deprecation}" optimize="${compiler.optimize}">
+			<compilerarg value="-Xlint:all"/>
+		</javac>
+
+		<!-- Copies non java files that need to be in the classes directory (XSLT, XSD, WSDL, JSONata templates, ...) -->
+		<copy todir="${build.classes.dir}">
+			<fileset dir="${src.java.dir}">
+				<include name="**/*.properties"/>
+				<include name="**/*.xml"/>
+				<include name="**/*.xsd"/>
+				<include name="**/*.xsl"/>
+				<include name="**/*.xslt"/>
+				<include name="**/*.wsdl"/>
+				<include name="**/*.json"/>
+				<include name="**/*.jsonata"/>
+				<include name="META-INF/**"/>
+				<include name="OSGI-INF/**"/>
+			</fileset>
+		</copy>
+
+		<!-- version of Pontis, read at run time (heartbeat, console) -->
+		<tstamp>
+			<format property="build.time" pattern="yyyy-MM-dd HH:mm"/>
+		</tstamp>
+		<propertyfile file="${build.classes.dir}/com/acn/pontis/version.properties" comment="Pontis version">
+			<entry key="name" value="${project.fullname}"/>
+			<entry key="version" value="${project.version}"/>
+			<entry key="built" value="${build.time}"/>
+		</propertyfile>
+	</target>
+
+
+	<!-- pontis: the OSGi bundle. The plain jar is built in the temp directory, then bnd adds the OSGi headers:
+	Import-Package computed from the classes (version ranges from the jars of the classpath); the only exported
+	package is the connector SPI, used by the connector bundles (D-84).
+	Bundle-Activator is set only when the activator class is compiled. -->
+	<target name="2.1.Bundle-JAR" depends="2.0.Compile" description="Build the pontis bundle">
+		<condition property="bundle.activator.header" value="Bundle-Activator: ${bundle.activator}" else="">
+			<available file="${build.classes.dir}/com/acn/pontis/core/PontisActivator.class"/>
+		</condition>
+
+		<mkdir dir="${build.temp.dir}/bundles"/>
+		<jar jarfile="${build.temp.dir}/bundles/${project.name}.jar">
+			<fileset dir="${build.classes.dir}">
+				<include name="com/acn/pontis/**"/>
+				<include name="META-INF/**"/>
+				<include name="OSGI-INF/**"/>
+			</fileset>
+		</jar>
+		<echo file="${build.temp.dir}/bundles/${project.name}.bnd">-includeresource: @${build.temp.dir}/bundles/${project.name}.jar
+-noextraheaders: true
+-nodefaultversion: true
+Bundle-SymbolicName: com.acn.pontis
+Bundle-Name: ${project.fullname}
+Bundle-Description: ${project.description}
+Bundle-Version: ${project.version}
+Bundle-License: LGPL-2.1-or-later
+Import-Package: *
+Export-Package: com.acn.pontis.connector.spi;version=${project.version}
+Karaf-Commands: com.acn.pontis.shell
+Automatic-Module-Name: com.acn.pontis
+Product-Name: ${project.name}
+Product-Description: ${project.description}
+Product-Version: ${project.version}
+Product-Vendor: ${project.vendor}
+Product-Years: ${project.years}
+${bundle.activator.header}
+</echo>
+		<bnd files="${build.temp.dir}/bundles/${project.name}.bnd" output="${dist.libs.dir}/${project.name}.jar" eclipse="false" failok="false" exceptions="true">
+			<classpath>
+				<pathelement location="${build.temp.dir}/bundles/${project.name}.jar"/>
+				<path refid="classpath.bin"/>
+			</classpath>
+		</bnd>
+	</target>
+
+
+	<!-- Connector bundles (D-84): one bundle com.acn.pontis.connector.<name> per folder of src/connectors, compiled
+	against the Pontis classes (connector SPI). Its activator, when present, is com.acn.pontis.connector.<name>.Activator
+	and registers the PontisConnector service. Output: libs/pontis-connector-<name>.jar of the distribution. -->
+	<target name="2.2.Connectors" depends="2.1.Bundle-JAR" description="Build the connector bundles">
+		<mkdir dir="${src.connectors.dir}"/>
+		<foreach target="-connector-bundle" param="connector.dir" inheritall="true">
+			<path>
+				<dirset dir="${src.connectors.dir}" includes="*"/>
+			</path>
+		</foreach>
+	</target>
+
+	<target name="-connector-bundle">
+		<basename property="connector.name" file="${connector.dir}"/>
+		<property name="connector.classes" value="${build.dir}/connectors/${connector.name}"/>
+		<property name="connector.activator" value="com.acn.pontis.connector.${connector.name}.Activator"/>
+		<mkdir dir="${connector.classes}"/>
+
+		<javac srcdir="${connector.dir}" destdir="${connector.classes}" release="${compiler.release}" encoding="UTF-8"
+			   includeantruntime="false" debug="${compiler.debug}" deprecation="${compiler.deprecation}" optimize="${compiler.optimize}">
+			<classpath>
+				<path refid="classpath.bin"/>
+				<pathelement location="${build.classes.dir}"/>
+			</classpath>
+			<compilerarg value="-Xlint:all"/>
+		</javac>
+		<copy todir="${connector.classes}">
+			<fileset dir="${connector.dir}" excludes="**/*.java"/>
+		</copy>
+
+		<condition property="connector.activator.header" value="Bundle-Activator: ${connector.activator}" else="">
+			<available file="${connector.classes}/com/acn/pontis/connector/${connector.name}/Activator.class"/>
+		</condition>
+		<jar jarfile="${build.temp.dir}/bundles/pontis-connector-${connector.name}.jar" basedir="${connector.classes}"/>
+		<echo file="${build.temp.dir}/bundles/pontis-connector-${connector.name}.bnd">-includeresource: @${build.temp.dir}/bundles/pontis-connector-${connector.name}.jar
+-noextraheaders: true
+-nodefaultversion: true
+Bundle-SymbolicName: com.acn.pontis.connector.${connector.name}
+Bundle-Name: ${project.fullname} connector ${connector.name}
+Bundle-Description: Connector ${connector.name} of ${project.fullname} (feature pontis-${connector.name})
+Bundle-Version: ${project.version}
+Bundle-License: LGPL-2.1-or-later
+Import-Package: *
+Automatic-Module-Name: com.acn.pontis.connector.${connector.name}
+Product-Name: ${project.name}
+Product-Version: ${project.version}
+Product-Vendor: ${project.vendor}
+${connector.activator.header}
+</echo>
+		<bnd files="${build.temp.dir}/bundles/pontis-connector-${connector.name}.bnd" output="${dist.libs.dir}/pontis-connector-${connector.name}.jar"
+			 eclipse="false" failok="false" exceptions="true">
+			<classpath>
+				<pathelement location="${build.temp.dir}/bundles/pontis-connector-${connector.name}.jar"/>
+				<path refid="classpath.bin"/>
+				<pathelement location="${dist.libs.dir}/${project.name}.jar"/>
+			</classpath>
+		</bnd>
+	</target>
+
+
+	<target name="3.0.Bin" depends="2.2.Connectors" description="Compile the sources and build the bundles"/>
+
+
+	<!-- Compile and runs the unit tests (JUnit 5 console launcher from libs/tools). -->
+	<target name="4.0.Test" depends="3.0.Bin" if="has.tests" description="Compile and run unit tests">
+		<fail unless="junit.jar" message="JUnit console launcher not found: copy junit-platform-console-standalone-*.jar in ${libs.tools.dir}"/>
+
+		<mkdir dir="${build.test.dir}"/>
+		<mkdir dir="${build.reports.dir}"/>
+
+		<javac classpathref="classpath.test" srcdir="${src.test.dir}" destdir="${build.test.dir}"
+			   release="${compiler.release}" encoding="UTF-8" includeantruntime="false" debug="on"/>
+
+		<copy todir="${build.test.dir}">
+			<fileset dir="${src.test.dir}" excludes="**/*.java"/>
+		</copy>
+
+		<java jar="${junit.jar}" fork="true" failonerror="true">
+			<sysproperty key="pontis.libs" file="${libs.dir}"/>
+			<arg value="execute"/>
+			<arg value="--disable-banner"/>
+			<arg value="--details=tree"/>
+			<arg value="--class-path"/>
+			<arg pathref="classpath.test"/>
+			<arg value="--class-path"/>
+			<arg path="${build.test.dir}"/>
+			<arg value="--scan-class-path"/>
+			<arg path="${build.test.dir}"/>
+			<arg value="--reports-dir"/>
+			<arg path="${build.reports.dir}"/>
+		</java>
+	</target>
+
+
+	<!-- Documentation of the distribution: javadoc in docs/api -->
+	<target name="5.0.Docs" depends="5.1.Docs-Javadoc" description="Generate the documentation"/>
+
+	<!-- Generates the API documentation -->
+	<target name="5.1.Docs-Javadoc" depends="2.0.Compile" description="Generate the javadoc">
+		<javadoc destdir="${dist.doc.dir}/api" classpathref="classpath.bin" source="${compiler.release}"
+				 encoding="UTF-8" charset="UTF-8" access="protected" failonerror="true"
+				 windowtitle="${project.fullname} ${project.version}" doctitle="${project.fullname} ${project.version} API"
+				 bottom="Copyright &#169; ${project.years} ${project.fullname}. Licensed under the GNU LGPL 2.1.">
+			<packageset dir="${src.java.dir}">
+				<include name="com/acn/pontis/**"/>
+			</packageset>
+		</javadoc>
+	</target>
+
+
+	<!-- Create distribution -->
+	<target name="6.0.Dist" depends="3.0.Bin, 5.0.Docs" description="Create the distribution and its archive (zip)">
+		<fail unless="has.features" message="Karaf feature repository not found: ${res.dir}/karaf/features.xml"/>
+
+		<copy todir="${dist.dir}">
+			<fileset dir="${basedir}">
+				<include name="LICENSE.txt"/>
+				<include name="README.md"/>
+				<include name="THIRD-PARTY.txt"/>
+				<include name="changelog.txt"/>
+			</fileset>
+		</copy>
+
+		<!-- configuration templates only (etc/com.acn.pontis.cfg.example, ...): never a secrets store or a keystore -->
+		<copy todir="${dist.cfg.dir}" failonerror="false">
+			<fileset dir="${res.dir}/conf" includes="*.example" erroronmissingdir="false"/>
+		</copy>
+
+		<!-- Karaf: features.xml (from res/karaf) and pontis-<version>.kar holding the Pontis bundle in Maven layout, so
+		that "kar:install" needs no Maven repository. Camel, Artemis and SMEasy come from their own feature
+		repositories, referenced by features.xml -->
+		<delete dir="${kar.dir}"/>
+		<copy file="${res.dir}/karaf/features.xml" tofile="${dist.karaf.dir}/features.xml" overwrite="true">
+			<filterset>
+				<filter token="VERSION" value="${project.version}"/>
+				<filter token="SMEASY_VERSION" value="${smeasy.version}"/>
+				<filter token="CAMEL_VERSION" value="${camel.version}"/>
+				<filter token="ARTEMIS_VERSION" value="${artemis.version}"/>
+				<filter token="JASYPT_VERSION" value="${jasypt.version}"/>
+				<filter token="OJDBC_VERSION" value="${ojdbc.version}"/>
+			</filterset>
+		</copy>
+		<copy file="${dist.karaf.dir}/features.xml" tofile="${kar.repository.dir}/com/acn/pontis/pontis-features/${project.version}/pontis-features-${project.version}-features.xml"/>
+		<copy file="${res.dir}/karaf/artemis.xml" tofile="${dist.karaf.dir}/artemis.xml"/>
+		<copy file="${res.dir}/karaf/artemis.xml" tofile="${kar.repository.dir}/com/acn/pontis/pontis-features/${project.version}/pontis-features-${project.version}-artemis.xml"/>
+		<copy file="${dist.libs.dir}/${project.name}.jar" tofile="${kar.repository.dir}/com/acn/pontis/pontis/${project.version}/pontis-${project.version}.jar"/>
+		<copy todir="${kar.repository.dir}/com/acn/pontis">
+			<fileset dir="${dist.libs.dir}" includes="pontis-connector-*.jar"/>
+			<regexpmapper from="^(pontis-connector-[a-z0-9]+)\.jar$$" to="\1/${project.version}/\1-${project.version}.jar"/>
+		</copy>
+		<jar destfile="${dist.karaf.dir}/${project.name}-${project.version}.kar" basedir="${kar.dir}">
+			<manifest>
+				<attribute name="Karaf-Feature-Start" value="false"/>
+			</manifest>
+		</jar>
+
+		<!-- JDBC drivers for demonstration (libs/jdbc, with their licenses): in the distribution, never in the kar -->
+		<copy todir="${dist.libs.dir}/jdbc" failonerror="false">
+			<fileset dir="${libs.jdbc.dir}" erroronmissingdir="false"/>
+		</copy>
+
+		<!-- the whole distribution in one archive, root folder pontis/ (the archive name keeps the version) -->
+		<zip destfile="${build.dir}/${project.name}-${project.version}.zip">
+			<zipfileset dir="${dist.dir}" prefix="${project.name}"/>
+		</zip>
+		<echo message="Package: ${build.dir}/${project.name}-${project.version}.zip"/>
+	</target>
+
+
+	<!--
+	  Local deployment in the Karaf home given by deployment.path (build.properties), for testing on this machine:
+	  - the bundle in deploy/ (hot deployment of Karaf; the installed one is replaced);
+	  - the configuration templates in etc/ as *.example, and etc/com.acn.pontis.cfg only when it does not exist;
+	    the secrets store and the keystores are never touched.
+	  -->
+	<target name="7.0.Deploy" depends="3.0.Bin" description="Deploy the bundle in the local Karaf of deployment.path (build.properties)">
+		<fail unless="deployment.path" message="deployment.path is not set: add it to build.properties (deployment.path = ${user.home}/Programs/Karaf)"/>
+
+		<copy file="${dist.libs.dir}/${project.name}.jar" tofile="${deploy.dir}/deploy/${project.name}.jar" overwrite="true"/>
+
+		<copy todir="${deploy.dir}/etc" overwrite="true">
+			<fileset dir="${res.dir}/conf" includes="*.example" erroronmissingdir="false"/>
+		</copy>
+		<available file="${deploy.dir}/etc/com.acn.pontis.cfg" property="has.deployed.cfg"/>
+		<copy file="${res.dir}/conf/com.acn.pontis.cfg.example" tofile="${deploy.dir}/etc/com.acn.pontis.cfg" failonerror="false" unless:set="has.deployed.cfg"/>
+
+		<!-- Oracle JDBC driver (demonstration) in the Karaf system repository, for the feature pontis-jdbc -->
+		<copy file="${libs.jdbc.dir}/ojdbc11-${ojdbc.version}.jar" tofile="${deploy.dir}/system/com/oracle/database/jdbc/ojdbc11/${ojdbc.version}/ojdbc11-${ojdbc.version}.jar" failonerror="false"/>
+
+		<echo message="Deployed in ${deploy.dir}"/>
+	</target>
+
+</project>
