@@ -74,7 +74,7 @@ non-persisted dialog "Set secret", which sends it at once to the backend (`/pont
 |---|---|---|---|---|
 | profile | Profile | Ref → acn_cif_profile | M | |
 | message_id | Message ID | Str(40) | M D | e.g. `CREATE_VM`; unique per profile |
-| message_type | Message type | Choice | M | `CreateEntry`, `UpdateEntry`, `GetEntry`, `GetEntryList` (value = label) |
+| message_type | Message type | Choice | M | `CreateEntry`, `UpdateEntry`, `GetEntry`, `GetEntryList`, `DeleteEntry` (value = label; DeleteEntry D-116) |
 | execution_type | Execution type | Choice | M | `async` Asynchronous, `sync` Synchronous |
 | direction | Direction | Choice | M | `outbound` Outbound, `inbound` Inbound |
 | target_table | Target table | Tbl | M | |
@@ -83,6 +83,7 @@ non-persisted dialog "Set secret", which sends it at once to the backend (`/pont
 | identification_rule | Identification rule | Str(1000) | | inbound only: XPath |
 | dedup_rule | Deduplication rule | Str(1000) | | inbound only, optional: XPath of a unique event id (e.g. eventId) (D-59) |
 | ordering_rule | Ordering rule | Str(1000) | | inbound only, optional: XPath of the event time; older events for the same target record are discarded (D-59) |
+| hub_event_type | Hub event type | Str(255) | | inbound only, TMF: event type subscribed through the hub of the profile, copied from the template (D-113) |
 | ack_status | Acknowledgement status | Int | | inbound async only: HTTP status returned to the caller, default 202 (e.g. 201 for TMF) (D-59) |
 | write_channel | Write channel | Choice (optional) | | inbound only: `direct` Direct (default), `ire` IRE |
 | order | Order | Int | | default 100 |
@@ -257,7 +258,7 @@ Salesforce change events); the identification rule of the messages picks the mes
 | direction | Direction | Choice | M | `outbound` Outbound, `inbound` Inbound, `both` Both; inbound only on connectors with `directions = both` |
 | trust_certificate | Trust certificate | Ref → sys_certificate | | PEM read by Pontis with the configuration (`trust_certificate.pem_certificate`, D-98); empty: trust store of the JVM |
 | client_cert_alias | Client certificate alias | Str(100) | | outbound mutual TLS only; entry of the backend keystore `etc/keystores/<interface_id>.p12`, password `karaf:<interface_id>.keystore.password` (D-98) |
-| hub_subscription | Hub subscription | Str(255) | | TMF only, written by Pontis |
+| hub_subscription | Hub subscription | Str(255) | | TMF only, written by Pontis: id of the subscription at the hub of the external system (D-113) |
 | settings_version | Settings version | Int | | incremented at each change of a parameter or connection header |
 | apply_state | Apply state | Choice | | summary of the backend scope settings: `applied` Applied, `pending` Pending, `error` Error, `drift` Drift |
 | description | Description | Str(1000) | | |

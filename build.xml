@@ -38,8 +38,9 @@
 	<property name="src.dir" value="${basedir}/src"/>
 	<property name="src.java.dir" value="${src.dir}/java"/>
 	<property name="src.test.dir" value="${src.dir}/test"/>
-	<!-- one folder per optional connector (D-84): src/connectors/<name>/com/acn/pontis/connector/<name>/... -->
-	<property name="src.connectors.dir" value="${src.dir}/connectors"/>
+	<!-- optional connectors (D-84): one package per connector, src/java/com/acn/pontis/connector/<name>, each built
+	as its own bundle and left out of pontis.jar -->
+	<property name="src.connectors.dir" value="${src.java.dir}/com/acn/pontis/connector"/>
 
 	<!-- Define libraries folder (runtime libraries in libs, build tools in libs/tools, OSGi and Karaf APIs needed
 	only to compile in libs/osgi, SMEasy bundles in libs/smeasy) -->
@@ -72,6 +73,8 @@
 	<property name="jasypt.version" value="1.9.3"/>
 	<!-- Oracle JDBC driver of libs/jdbc (demonstration only, never in the kar), wrapped by the feature pontis-jdbc -->
 	<property name="ojdbc.version" value="23.26.4.0.0"/>
+	<!-- connection pool of the jdbc connector (open source, Apache 2.0: in the kar) -->
+	<property name="hikaricp.version" value="6.3.0"/>
 	<property name="libs.jdbc.dir" value="${libs.dir}/jdbc"/>
 
 	<property name="kar.dir" value="${build.temp.dir}/kar"/>
@@ -105,6 +108,9 @@
 		<path refid="classpath.bin"/>
 		<pathelement location="${build.classes.dir}"/>
 		<fileset dir="${libs.tools.dir}" includes="junit-platform-console-standalone-*.jar" erroronmissingdir="false"/>
+		<!-- connector bundles and the embedded database of their tests -->
+		<dirset dir="${build.dir}/connectors" includes="*" erroronmissingdir="false"/>
+		<fileset dir="${libs.tools.dir}" includes="h2-*.jar" erroronmissingdir="false"/>
 	</path>
 
 
@@ -173,7 +179,7 @@
 
 	<!-- Compiles all sources. -->
 	<target name="2.0.Compile" depends="1.0.Init" description="Compile the bundle sources">
-		<javac classpathref="classpath.bin" srcdir="${src.java.dir}" destdir="${build.classes.dir}"
+		<javac classpathref="classpath.bin" srcdir="${src.java.dir}" destdir="${build.classes.dir}" excludes="com/acn/pontis/connector/**"
 			   release="${compiler.release}" encoding="UTF-8" includeantruntime="false"
 			   debug="${compiler.debug}" deprecation="${compiler.deprecation}" optimize="${compiler.optimize}">
 			<compilerarg value="-Xlint:all"/>
@@ -181,7 +187,7 @@
 
 		<!-- Copies non java files that need to be in the classes directory (XSLT, XSD, WSDL, JSONata templates, ...) -->
 		<copy todir="${build.classes.dir}">
-			<fileset dir="${src.java.dir}">
+			<fileset dir="${src.java.dir}" excludes="com/acn/pontis/connector/**">
 				<include name="**/*.properties"/>
 				<include name="**/*.xml"/>
 				<include name="**/*.xsd"/>
@@ -222,6 +228,7 @@
 				<include name="com/acn/pontis/**"/>
 				<include name="META-INF/**"/>
 				<include name="OSGI-INF/**"/>
+				<exclude name="com/acn/pontis/connector/**"/>
 			</fileset>
 		</jar>
 		<echo file="${build.temp.dir}/bundles/${project.name}.bnd">-includeresource: @${build.temp.dir}/bundles/${project.name}.jar
@@ -252,7 +259,7 @@ ${bundle.activator.header}
 	</target>
 
 
-	<!-- Connector bundles (D-84): one bundle com.acn.pontis.connector.<name> per folder of src/connectors, compiled
+	<!-- Connector bundles (D-84): one bundle com.acn.pontis.connector.<name> per package com/acn/pontis/connector/<name>, compiled
 	against the Pontis classes (connector SPI). Its activator, when present, is com.acn.pontis.connector.<name>.Activator
 	and registers the PontisConnector service. Output: libs/pontis-connector-<name>.jar of the distribution. -->
 	<target name="2.2.Connectors" depends="2.1.Bundle-JAR" description="Build the connector bundles">
@@ -270,7 +277,9 @@ ${bundle.activator.header}
 		<property name="connector.activator" value="com.acn.pontis.connector.${connector.name}.Activator"/>
 		<mkdir dir="${connector.classes}"/>
 
-		<javac srcdir="${connector.dir}" destdir="${connector.classes}" release="${compiler.release}" encoding="UTF-8"
+		<!-- only the package of the connector (empty sourcepath: the Pontis classes come from the compiled core) -->
+		<javac srcdir="${src.java.dir}" includes="com/acn/pontis/connector/${connector.name}/**" sourcepath="" destdir="${connector.classes}"
+			   release="${compiler.release}" encoding="UTF-8"
 			   includeantruntime="false" debug="${compiler.debug}" deprecation="${compiler.deprecation}" optimize="${compiler.optimize}">
 			<classpath>
 				<path refid="classpath.bin"/>
@@ -278,8 +287,8 @@ ${bundle.activator.header}
 			</classpath>
 			<compilerarg value="-Xlint:all"/>
 		</javac>
-		<copy todir="${connector.classes}">
-			<fileset dir="${connector.dir}" excludes="**/*.java"/>
+		<copy todir="${connector.classes}/com/acn/pontis/connector/${connector.name}">
+			<fileset dir="${connector.dir}" excludes="**/*.java,bnd.bnd"/>
 		</copy>
 
 		<condition property="connector.activator.header" value="Bundle-Activator: ${connector.activator}" else="">
@@ -296,6 +305,7 @@ Bundle-Version: ${project.version}
 Bundle-License: LGPL-2.1-or-later
 Import-Package: *
 Automatic-Module-Name: com.acn.pontis.connector.${connector.name}
+-include: ~${connector.dir}/bnd.bnd
 Product-Name: ${project.name}
 Product-Version: ${project.version}
 Product-Vendor: ${project.vendor}
@@ -392,6 +402,7 @@ ${connector.activator.header}
 				<filter token="ARTEMIS_VERSION" value="${artemis.version}"/>
 				<filter token="JASYPT_VERSION" value="${jasypt.version}"/>
 				<filter token="OJDBC_VERSION" value="${ojdbc.version}"/>
+				<filter token="HIKARICP_VERSION" value="${hikaricp.version}"/>
 			</filterset>
 		</copy>
 		<copy file="${dist.karaf.dir}/features.xml" tofile="${kar.repository.dir}/com/acn/pontis/pontis-features/${project.version}/pontis-features-${project.version}-features.xml"/>
@@ -402,6 +413,7 @@ ${connector.activator.header}
 			<fileset dir="${dist.libs.dir}" includes="pontis-connector-*.jar"/>
 			<regexpmapper from="^(pontis-connector-[a-z0-9]+)\.jar$$" to="\1/${project.version}/\1-${project.version}.jar"/>
 		</copy>
+		<copy file="${libs.osgi.dir}/HikariCP-${hikaricp.version}.jar" tofile="${kar.repository.dir}/com/zaxxer/HikariCP/${hikaricp.version}/HikariCP-${hikaricp.version}.jar"/>
 		<jar destfile="${dist.karaf.dir}/${project.name}-${project.version}.kar" basedir="${kar.dir}">
 			<manifest>
 				<attribute name="Karaf-Feature-Start" value="false"/>

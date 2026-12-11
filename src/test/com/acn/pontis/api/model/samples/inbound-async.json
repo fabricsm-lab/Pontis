@@ -1,0 +1,20 @@
+{
+  "header": {
+    "contractVersion": "1.0",
+    "correlationId": "PNT-2026-K7Q4M2XPWDAB",
+    "profile": "pipeline",
+    "message": "PIPELINE_STATUS_EVENT",
+    "messageType": "UpdateEntry",
+    "execution": "async",
+    "profileVersion": 2,
+    "source": {
+      "table": "sc_req_item"
+    },
+    "timestamp": "2026-12-09T17:05:44Z"
+  },
+  "attributes": {
+    "pipelineRunId": "run-88213",
+    "state": "3",
+    "note": "VM app-tst-017 provisioned"
+  }
+}

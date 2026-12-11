@@ -73,8 +73,8 @@
 	<feature name="pontis-jdbc" version="@VERSION@" description="Pontis JDBC connector (Oracle driver for demonstration)">
 		<feature version="@VERSION@">pontis</feature>
 		<feature>wrap</feature>
-		<feature version="@CAMEL_VERSION@">camel-sql</feature>
-		<feature version="@CAMEL_VERSION@">camel-jdbc</feature>
+		<!-- connection pool of the connector (in the kar); the drivers are loaded from any bundle exporting their package -->
+		<bundle dependency="true">mvn:com.zaxxer/HikariCP/@HIKARICP_VERSION@</bundle>
 		<bundle dependency="true">wrap:mvn:com.oracle.database.jdbc/ojdbc11/@OJDBC_VERSION@$Bundle-SymbolicName=com.oracle.database.jdbc.ojdbc11&amp;Bundle-Version=@OJDBC_VERSION@&amp;Export-Package=oracle.*;version=@OJDBC_VERSION@&amp;Import-Package=*;resolution:=optional</bundle>
 		<bundle>mvn:com.acn.pontis/pontis-connector-jdbc/@VERSION@</bundle>
 	</feature>

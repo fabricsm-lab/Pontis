@@ -1,0 +1,22 @@
+{
+  "header": {
+    "contractVersion": "1.0",
+    "correlationId": "CIF-2026-0001042",
+    "profile": "pipeline",
+    "message": "CREATE_VM",
+    "messageType": "CreateEntry",
+    "execution": "async",
+    "profileVersion": 2,
+    "source": {
+      "table": "sc_req_item",
+      "sys_id": "9d3c1e2a1b2f4c10a8e7f00c3a9b1d22",
+      "number": "RITM0010042"
+    },
+    "timestamp": "2026-12-09T16:40:15Z"
+  },
+  "status": "SUCCESS",
+  "attributes": {
+    "pipelineRunId": "run-88213",
+    "note": "Pipeline started"
+  }
+}

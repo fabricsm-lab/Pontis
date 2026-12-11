@@ -51,6 +51,9 @@ listen.context = /pontis
 listen.protocols = TLSv1.2,TLSv1.3
 # largest body accepted by the listener, MB (inbound files, D-104)
 listen.maxBodyMb = 64
+# URL through which the external systems reach this backend (reverse proxy or load balancer
+# included); used for the callbacks registered at the TMF hubs, e.g. https://pontis-dc1.client.com:4569
+#listen.publicUrl =
 # server certificate (PKCS12); password: acn:secret-set ssl.keystore.password
 ssl.keystore = etc/keystores/pontis-server.p12
 # optional trusted client CAs (external systems); the certificate of the paired instance is always trusted

@@ -1,5 +1,21 @@
 1.0.1
 =====
+26. Polling of the inbound messages, for external systems without hub or webhook (connectors
+    http and tmf): an inbound asynchronous message with poll.interval reads the changes since
+    the last poll (poll.path, poll.filter with {since}, poll.timeField) and delivers each item,
+    in the order of its time, as that message (deduplication, ordering, IN, ECC input record);
+    the time of the last change delivered is kept on the node, the first poll starts from its
+    own time, a failed read or delivery is read again at the next poll; acn:config-info lists
+    the polled messages.
+25. TMF connector and hub subscriptions: built-in connector tmf (resources and ids from the
+    outbound URI or the resource setting, PATCH as merge-patch, offset paging up to
+    X-Total-Count, TMF error body mapped to the CIF codes); message type DeleteEntry (http and
+    tmf); one hub subscription per TMF profile for the event types of its inbound messages
+    (hub_event_type), checked at each configuration load, registered again when lost, replaced
+    when it changes and removed with the profile; id written to hub_subscription; callback on
+    listen.publicUrl with a hub token per subscription (only its SHA-256 is kept);
+    acn:config-info lists the subscriptions; offset paging of the http connector stops at the
+    total header (paging.totalHeader).
 24. Management operations: dead-letter queues listed, reprocessed (idempotency entry back in
     processing, new result completed with the reprocess flag) and deleted with a reason,
     audited; connectivity test of a profile (connector SPI test, http: dns, tcp / tls, token,
