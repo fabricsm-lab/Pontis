@@ -45,7 +45,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Profile on the transport kafka (D-127): new requests through the transport, retries through the broker of the node.
+ * Profile on the transport kafka: new requests through the transport, retries through the broker of the node.
  */
 class ProfileRoutesTransportTest
 {

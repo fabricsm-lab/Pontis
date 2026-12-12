@@ -43,7 +43,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Idempotency store of the asynchronous channel (rule 5, D-93): one entry per correlationId, persistent on the local
+ * Idempotency store of the asynchronous channel (rule 5): one entry per correlationId, persistent on the local
  * disk (<code>data/pontis/idempotency</code>, one JSON file per entry, written atomically), so a restart of the node
  * keeps it.
  * <p>
@@ -52,7 +52,7 @@ import java.util.Map;
  * expiry the same message comes again with a new marker), the status of the result and the header of the request,
  * without attributes. The response itself is kept only in memory, encrypted with the master key of the local store,
  * until CIF takes it: a completion refused or not delivered is sent again while the node runs; after a restart, and
- * for a duplicate, the record is completed with FAILED CIF-409 and the previous status (D-93).
+ * for a duplicate, the record is completed with FAILED CIF-409 and the previous status.
  * DONE entries are removed after <code>idempotency.retention</code>. Never a secret value, never the attributes.
  */
 public final class IdempotencyStore
@@ -87,7 +87,7 @@ public final class IdempotencyStore
 	 * @param delivered     <code>true</code> when CIF accepted the completion of <code>outputSysId</code>
 	 * @param blocked       <code>true</code> when CIF refused the completion (claimed again, or refused for good):
 	 *                      delivered again only with a new claim
-	 * @param reprocess     number of reprocessings from the dead-letter queue (D-37, D-106), 0 for none
+	 * @param reprocess     number of reprocessings from the dead-letter queue, 0 for none
 	 * @param reprocessedBy user that asked for the last reprocessing, <code>null</code> for none
 	 */
 	public record Entry(String correlationId, String profile, String message, State state, String outputSysId, String claimMarker,
@@ -312,7 +312,7 @@ public final class IdempotencyStore
 	}
 
 	/**
-	 * Put a message of the dead-letter queue back in processing (D-37, D-106): an entry DONE with a FAILED result, or
+	 * Put a message of the dead-letter queue back in processing: an entry DONE with a FAILED result, or
 	 * an entry left QUEUED by an internal error, becomes QUEUED again with the same output record and claim; its
 	 * response is then completed with the reprocessing flag, so CIF accepts a second result for the closed record.
 	 *
@@ -333,7 +333,7 @@ public final class IdempotencyStore
 
 
 	/**
-	 * Count the messages in processing (back-pressure, D-49).
+	 * Count the messages in processing (back-pressure).
 	 *
 	 * @return number of QUEUED entries
 	 */
@@ -348,7 +348,7 @@ public final class IdempotencyStore
 	}
 
 	/**
-	 * Count the messages of a profile in processing (back-pressure of the profile, D-49).
+	 * Count the messages of a profile in processing (back-pressure of the profile).
 	 *
 	 * @param profile interface id
 	 * @return number of QUEUED entries of the profile

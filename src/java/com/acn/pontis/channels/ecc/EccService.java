@@ -33,7 +33,7 @@ import java.util.function.Supplier;
 
 /**
  * Asynchronous channel over the ECC Queue (02-async-ecc-channel): <code>ecc-poll</code> claims the ready output
- * records of the agent through the CIF <code>claim</code> operation (D-47) while the node has room (D-49),
+ * records of the agent through the CIF <code>claim</code> operation while the node has room,
  * <code>ecc-dispatch</code> validates each envelope, checks the idempotency on its correlationId (rule 5) and gives it
  * to the profile queue, <code>ecc-complete</code> closes the output record with the response through
  * <code>complete</code>. Every claimed record is closed (rule 4): with a response, or with <code>error</code> when its

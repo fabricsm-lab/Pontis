@@ -19,7 +19,7 @@ import java.time.ZoneOffset;
 import java.util.regex.Pattern;
 
 /**
- * CorrelationIds of the inbound messages (D-103): <code>PNT-yyyy-xxxxxxxxxxxx</code>, year of the reception and 12
+ * CorrelationIds of the inbound messages: <code>PNT-yyyy-xxxxxxxxxxxx</code>, year of the reception and 12
  * base32 characters (<code>A-Z</code>, <code>2-7</code>) of 60 random bits. Unique across the backends without a
  * call to CIF and never equal to an id of CIF (<code>CIF-yyyy-nnnnnnn</code>).
  */

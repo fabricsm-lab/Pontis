@@ -19,8 +19,8 @@ import java.util.Locale;
  * Header of the canonical envelope, built by CIF from the profile and the message (or by Pontis for an inbound
  * message). The rules of <code>envelope.schema.json</code> are checked by {@link EnvelopeCodec}.
  *
- * @param contractVersion version of the CIF / Pontis contract, e.g. <code>1.0</code> (D-74)
- * @param correlationId   unique id of the exchange, <code>CIF-yyyy-nnnnnnn</code> (CIF) or <code>PNT-yyyy-xxxxxxxxxxxx</code> (inbound, Pontis, D-103); idempotency key
+ * @param contractVersion version of the CIF / Pontis contract, e.g. <code>1.0</code>
+ * @param correlationId   unique id of the exchange, <code>CIF-yyyy-nnnnnnn</code> (CIF) or <code>PNT-yyyy-xxxxxxxxxxxx</code> (inbound, Pontis); idempotency key
  * @param profile         interface id of the profile
  * @param message         message id
  * @param messageType     message type
@@ -29,7 +29,7 @@ import java.util.Locale;
  * @param source          target record, <code>null</code> if none
  * @param requestedBy     user that started the message, <code>null</code> if none
  * @param timestamp       time of the message, ISO 8601 UTC, as written by the sender
- * @param chainDepth      depth in a chain of messages (D-68), 0 for a message started by a user or a record change
+ * @param chainDepth      depth in a chain of messages, 0 for a message started by a user or a record change
  */
 public record Header(String contractVersion, String correlationId, String profile, String message,
 					 MessageType messageType, Execution execution, int profileVersion, Source source, String requestedBy,

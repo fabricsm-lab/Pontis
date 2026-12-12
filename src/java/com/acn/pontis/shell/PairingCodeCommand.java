@@ -23,7 +23,7 @@ import org.apache.karaf.shell.support.ShellUtil;
 
 /**
  * <code>acn:pairing-code --instance &lt;url&gt; [--force]</code>: generate the one-time code of the pairing with a
- * ServiceNow instance (D-65), valid 15 minutes, bound to the instance URL. The code is shown once and never logged; the
+ * ServiceNow instance, valid 15 minutes, bound to the instance URL. The code is shown once and never logged; the
  * CIF backend administrator enters it with the endpoint of the node in the agent record.
  */
 @Command(scope = "acn", name = "pairing-code", description = "Generate a one-time code to pair this node with a ServiceNow instance")

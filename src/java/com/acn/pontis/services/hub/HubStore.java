@@ -41,7 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
- * Local state of the TMF hub subscriptions of the node (D-115), one file per profile in
+ * Local state of the TMF hub subscriptions of the node, one file per profile in
  * <code>data/pontis/hub/&lt;interface_id&gt;.properties</code>: subscription id, fingerprint of the subscription
  * (callback, hub, event types, query) and the SHA-256 of its hub token. The token itself is only in the callback
  * registered at the hub: it is never stored, logged or sent to CIF.

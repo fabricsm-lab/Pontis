@@ -62,7 +62,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Connector <code>jdbc</code> (feature <code>pontis-jdbc</code>, D-118): one SQL statement per message on the
+ * Connector <code>jdbc</code> (feature <code>pontis-jdbc</code>): one SQL statement per message on the
  * database of the connector instance, through a HikariCP pool per profile.
  * <ul>
  * <li>The message setting <code>sql</code> holds the statement with named parameters <code>:name</code>, bound from

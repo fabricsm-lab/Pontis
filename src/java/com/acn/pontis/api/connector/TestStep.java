@@ -14,7 +14,7 @@ package com.acn.pontis.api.connector;
  */
 
 /**
- * Step of a connectivity test of a connector instance (D-33): <code>dns</code>, <code>tcp</code>, <code>tls</code>,
+ * Step of a connectivity test of a connector instance: <code>dns</code>, <code>tcp</code>, <code>tls</code>,
  * <code>token</code>, <code>health</code> ... The message never holds a secret value.
  *
  * @param name       step name

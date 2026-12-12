@@ -41,7 +41,7 @@ public interface MessageExecutor
 	Envelope execute(AgentConfig.Profile profile, Envelope request);
 
 	/**
-	 * Execute a message with a limit for the external call (synchronous channel, D-101).
+	 * Execute a message with a limit for the external call (synchronous channel).
 	 *
 	 * @param profile profile
 	 * @param request request envelope

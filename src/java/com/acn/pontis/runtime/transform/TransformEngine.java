@@ -70,7 +70,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
- * Transformation engine of the node (LLD 2.4.8, D-28, D-29, D-53, D-95): runs the OUT, IN and FAULT transformations of
+ * Transformation engine of the node (LLD 2.4.8): runs the OUT, IN and FAULT transformations of
  * a message, XSLT 2.0 / 3.0 with Saxon-HE or JSONata, in their order, on the same engine as the analysis.
  * <ul>
  * 	<li>OUT reads the canonical attributes only through <code>cif:attr('name')</code> and
@@ -80,7 +80,7 @@ import java.util.function.Supplier;
  * 	<code>&lt;cif:attributes&gt;&lt;cif:attribute name="…"&gt;</code> (JSONata: an object, read by paths).</li>
  * 	<li>Without transformation the attributes are the JSON paths of the body (simple REST targets).</li>
  * </ul>
- * Sandbox (D-53): no extension function other than the Pontis ones, no file or network access, no
+ * Sandbox: no extension function other than the Pontis ones, no file or network access, no
  * <code>xsl:result-document</code>; each run is limited to <code>transform.timeout</code>. Errors are CIF-400 with a
  * masked message; nothing of the payload is logged.
  */
@@ -192,7 +192,7 @@ public final class TransformEngine
 
 	/**
 	 * Run the OUT or FAULT transformations of a message that produce an external body: OUT for a request or the answer
-	 * of an inbound message, FAULT for the error of an inbound synchronous message (D-103), whose attributes are the
+	 * of an inbound message, FAULT for the error of an inbound synchronous message, whose attributes are the
 	 * reserved <code>error.code</code>, <code>error.reason</code> and <code>error.message</code>.
 	 *
 	 * @param message    message
@@ -231,7 +231,7 @@ public final class TransformEngine
 	}
 
 	/**
-	 * Read an external body as XML: SOAP / XML as it is, JSON in its W3C XML representation (D-09, namespace
+	 * Read an external body as XML: SOAP / XML as it is, JSON in its W3C XML representation (namespace
 	 * {@link #FN_NS}, prefix <code>fn</code> in the rules).
 	 *
 	 * @param body external body

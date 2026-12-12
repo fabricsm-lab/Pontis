@@ -21,7 +21,7 @@ import com.acn.pontis.api.model.AgentConfig;
 import java.util.Map;
 
 /**
- * Simulator of the external system (D-105, LLD 2.3.8): a profile with <code>configuration_profile = simulator</code>
+ * Simulator of the external system (LLD 2.3.8): a profile with <code>configuration_profile = simulator</code>
  * runs its outbound messages as usual (request defaults, OUT, headers, URI, files) but the connector call is replaced
  * by the sample answer of the message (<code>simulator_response</code>, <code>simulator_status</code>,
  * <code>simulator_delay</code>); IN or FAULT then run on the sample, so the transformations are tested without the

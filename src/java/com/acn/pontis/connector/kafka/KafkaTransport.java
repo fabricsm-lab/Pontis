@@ -44,7 +44,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /**
- * Kafka transport of the profile queues (D-56, D-127), in the bundle of the kafka connector: the new requests of a
+ * Kafka transport of the profile queues, in the bundle of the kafka connector: the new requests of a
  * profile are records of the topic <code>cif.&lt;PROFILE&gt;</code> (one partition, created when missing, so their order
  * is kept), read by one thread per profile in the consumer group <code>pontis-cif.&lt;PROFILE&gt;</code>. The offset of a
  * request is committed once Pontis has handled it (its retries and its dead-letter queue are on the broker of the

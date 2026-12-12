@@ -248,7 +248,7 @@ public final class ConfigLoader
 	}
 
 	/**
-	 * Sample answer of a message (D-105): set when a response or a status is given.
+	 * Sample answer of a message: set when a response or a status is given.
 	 */
 	private static AgentConfig.Simulator simulator(Map<String, String> message)
 	{

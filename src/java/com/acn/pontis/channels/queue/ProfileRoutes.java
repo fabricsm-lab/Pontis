@@ -42,7 +42,7 @@ import java.util.function.Supplier;
 /**
  * Routes <code>cif-&lt;PROFILE&gt;</code> of the profiles of the node on the broker: one consumer of the queue
  * <code>cif.&lt;PROFILE&gt;</code> per profile (transacted, one at a time, so the order of the queue is kept), with
- * the rate limit of the profile (D-76). Each message runs through the {@link ProfileProcessor}:
+ * the rate limit of the profile. Each message runs through the {@link ProfileProcessor}:
  * <ul>
  * 	<li>a response is completed in CIF;</li>
  * 	<li>a technical failure is sent again to the queue with a scheduled delivery (<code>_AMQ_SCHED_DELIVERY</code>,
@@ -50,10 +50,10 @@ import java.util.function.Supplier;
  * 	<li>after the last retry the message goes to <code>cif.&lt;PROFILE&gt;.DLQ</code> and the FAILED response is
  * 	completed (rule 4).</li>
  * </ul>
- * A paused profile (D-55) keeps its route stopped: its messages wait in the queue and are sent once it is resumed.
+ * A paused profile keeps its route stopped: its messages wait in the queue and are sent once it is resumed.
  * The routes follow each configuration snapshot ({@link #apply(AgentConfig)}).
  * <p>
- * A profile with another transport (<code>kafka</code>, D-56, D-127) has its new requests read from the queue of that
+ * A profile with another transport (<code>kafka</code>) has its new requests read from the queue of that
  * transport ({@link ProfileTransport}, while its bundle is deployed); its retries and its dead-letter queue stay on
  * the broker of the node, so it keeps its route <code>cif-&lt;PROFILE&gt;</code> too. The two readers of a profile
  * never process at the same time (one request at a time per profile, as on the broker alone).

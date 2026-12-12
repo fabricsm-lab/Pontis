@@ -71,7 +71,7 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
- * Built-in <code>http</code> connector (D-82, D-97): REST and SOAP calls to the external system of a profile with
+ * Built-in <code>http</code> connector: REST and SOAP calls to the external system of a profile with
  * Apache HttpClient 5.
  * <ul>
  * 	<li>URL: <code>outbound.scheme://outbound.host[:outbound.port]</code> + <code>outbound.path</code> + the outbound
@@ -114,7 +114,7 @@ public final class HttpConnector implements PontisConnector
 	static final String PROXY_PORT = "outbound.proxy.port";
 	static final String PROXY_USERNAME = "outbound.proxy.username";
 	static final String PROXY_PASSWORD = "outbound.proxy.password";
-	/** Message setting of an inbound asynchronous message: interval of the polling, e.g. 5m; empty: no polling (D-117). */
+	/** Message setting of an inbound asynchronous message: interval of the polling, e.g. 5m; empty: no polling. */
 	public static final String POLL_INTERVAL = "poll.interval";
 	/** Message setting: path of the list read by the polling, relative to the base URL. */
 	public static final String POLL_PATH = "poll.path";
@@ -176,7 +176,7 @@ public final class HttpConnector implements PontisConnector
 	}
 
 	/**
-	 * Connectivity test (D-33): <code>dns</code> (name of <code>outbound.host</code>), <code>tls</code> or
+	 * Connectivity test: <code>dns</code> (name of <code>outbound.host</code>), <code>tls</code> or
 	 * <code>tcp</code> (a <code>HEAD</code> on the base URL through the pool of the profile: proxy, trust store and
 	 * client certificate; any HTTP status means the connection works), <code>token</code> (a new OAuth2 token, when
 	 * configured) and <code>health</code> (a <code>GET</code> on the URI of the call with the authentication, when
@@ -543,7 +543,7 @@ public final class HttpConnector implements PontisConnector
 	}
 
 	/**
-	 * Body with the files of the message (D-99): multipart (part <code>payload</code> with the OUT body, one part per
+	 * Body with the files of the message: multipart (part <code>payload</code> with the OUT body, one part per
 	 * file named <code>attachments.field</code>) or base64 in the JSON body at <code>attachments.path</code>.
 	 */
 	private static HttpEntity files(ConnectorCall call)
@@ -736,7 +736,7 @@ public final class HttpConnector implements PontisConnector
 	}
 
 	/**
-	 * Message settings of the polling of an inbound asynchronous message (D-117), shared with the tmf connector.
+	 * Message settings of the polling of an inbound asynchronous message, shared with the tmf connector.
 	 *
 	 * @param order order of the last setting before them
 	 * @return settings

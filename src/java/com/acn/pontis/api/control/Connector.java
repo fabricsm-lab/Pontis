@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Connectors of the node (2.8, D-66) and connectivity test of a profile (2.5, D-33, D-107).
+ * Connectors of the node (2.8) and connectivity test of a profile (2.5).
  */
 final class Connector
 {

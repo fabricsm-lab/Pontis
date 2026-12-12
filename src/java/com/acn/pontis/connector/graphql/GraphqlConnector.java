@@ -32,7 +32,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Connector <code>graphql</code> (feature <code>pontis-graphql</code>, D-122): queries and mutations of GraphQL APIs,
+ * Connector <code>graphql</code> (feature <code>pontis-graphql</code>): queries and mutations of GraphQL APIs,
  * on the transport of the http connector (address, authentication, OAuth2 tokens, proxy, certificates and HTTP errors
  * as for http). The document of the operation is a setting of the message (<code>graphql.query</code>); the request
  * rendered by OUT is its <code>variables</code>, so a value of the request is never GraphQL syntax. The answer is

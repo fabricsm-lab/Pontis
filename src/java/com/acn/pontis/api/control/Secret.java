@@ -21,7 +21,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
- * Secret of a connector instance set from CIF (2.7, D-69, D-107).
+ * Secret of a connector instance set from CIF (2.7).
  */
 final class Secret
 {
@@ -41,7 +41,7 @@ final class Secret
 	}
 
 	/**
-	 * Secret of a connector instance set from the CIF dialog (2.7, D-69). The body is never logged; the value is
+	 * Secret of a connector instance set from the CIF dialog (2.7). The body is never logged; the value is
 	 * encrypted into the local store at once. Refused for a profile of level High and for a property that is not a
 	 * secret of the connector instance, or whose reference names another alias.
 	 */

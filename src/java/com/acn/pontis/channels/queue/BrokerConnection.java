@@ -26,7 +26,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jms.connection.CachingConnectionFactory;
 
 /**
- * Connection of the node to its broker (D-73, D-85): the Artemis broker embedded in the node by default
+ * Connection of the node to its broker: the Artemis broker embedded in the node by default
  * (<code>jms.broker.url</code> = <code>tcp://127.0.0.1:61616</code>), or an external one. Registers the Camel component
  * {@value #COMPONENT} used by the profile queues <code>cif.&lt;PROFILE&gt;</code> and their dead-letter queues.
  * The account is <code>jms.username</code> (default <code>pontis</code>, role <code>pontis</code>), its password the alias
@@ -82,7 +82,7 @@ public final class BrokerConnection implements AutoCloseable
 	}
 
 	/**
-	 * Get the connection factory of the broker, for the operations outside the routes (dead-letter queues, D-106).
+	 * Get the connection factory of the broker, for the operations outside the routes (dead-letter queues).
 	 *
 	 * @return connection factory, not cached
 	 */

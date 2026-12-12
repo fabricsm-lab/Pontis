@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
  * Description of a connector in the catalog (CIF table <code>acn_cif_connector</code>) with its settings
  * (<code>acn_cif_connector_property</code>).
  *
- * @param name        connector code, e.g. <code>sftp</code> (lower case letters and digits, D-81)
+ * @param name        connector code, e.g. <code>sftp</code> (lower case letters and digits)
  * @param label       label shown in CIF
  * @param version     version of the connector (of its bundle)
  * @param directions  supported directions

@@ -37,7 +37,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
 /**
- * Heartbeat of the node (route <code>heartbeat</code>, D-26, D-31; <code>API.md</code> 1.3). Every
+ * Heartbeat of the node (route <code>heartbeat</code>; <code>API.md</code> 1.3). Every
  * <code>heartbeat.interval</code>, on one thread:
  * <ol>
  * 	<li>publishes the connector catalog (1.5) when it changed since the last publication (start, connector feature
@@ -163,9 +163,9 @@ public final class HeartbeatService implements AutoCloseable
 	}
 
 	/**
-	 * Reload the configuration (<code>/pontis/refresh-config</code>, D-32): heartbeat to learn the current version,
+	 * Reload the configuration (<code>/pontis/refresh-config</code>): heartbeat to learn the current version,
 	 * load for that version, heartbeat to report the new state. The whole configuration of the agent is loaded, whatever
-	 * profiles were named (D-89).
+	 * profiles were named.
 	 *
 	 * @return new snapshot
 	 * @throws PlatformException when CIF cannot be reached or the load fails (the previous configuration stays)

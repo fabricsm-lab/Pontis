@@ -14,7 +14,7 @@ package com.acn.pontis.api.connector;
  */
 
 /**
- * File sent with an outbound call (D-67, D-99): downloaded by Pontis from the ServiceNow Attachment API and checked
+ * File sent with an outbound call: downloaded by Pontis from the ServiceNow Attachment API and checked
  * (size, type, SHA-256) before the call; kept in memory for the call only.
  *
  * @param name        file name

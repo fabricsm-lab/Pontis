@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Dead-letter queues of the profiles (2.6, D-34, D-106).
+ * Dead-letter queues of the profiles (2.6).
  */
 final class DeadLetter
 {

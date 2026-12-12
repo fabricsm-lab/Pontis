@@ -17,7 +17,7 @@ import java.time.Duration;
 import java.util.regex.Pattern;
 
 /**
- * Failure of a connector call (D-97): a CIF error code, whether the call may be repeated by the redelivery of the
+ * Failure of a connector call: a CIF error code, whether the call may be repeated by the redelivery of the
  * profile route, and the delay asked by the external system (HTTP 429 <code>Retry-After</code>). The message must not
  * contain a secret or the payload.
  */

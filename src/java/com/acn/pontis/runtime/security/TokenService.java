@@ -37,10 +37,10 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * Tokens of the clients of the node (D-42, D-43, D-44, D-102): opaque access and refresh tokens (32 random bytes,
+ * Tokens of the clients of the node: opaque access and refresh tokens (32 random bytes,
  * base64url), registered in memory by their SHA-256 with the client, the profiles, the fingerprint of the credentials of
  * each profile, the expiry and the chain; the token itself is never kept or logged. A restart empties the registry
- * (release 1, D-70): the clients request new tokens.
+ * (release 1): the clients request new tokens.
  * <p>
  * A refresh token is used once: its use returns a new pair of the same chain; a second use revokes the whole chain. A
  * token whose profile changed its credentials, or is no longer active or OAuth2, is revoked at its next use.

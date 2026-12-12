@@ -31,7 +31,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
- * Watermarks of the polled inbound messages (D-117): for each <code>&lt;interface_id&gt;.&lt;message_id&gt;</code> the
+ * Watermarks of the polled inbound messages: for each <code>&lt;interface_id&gt;.&lt;message_id&gt;</code> the
  * time of the last change already delivered, as written by the external system. One file
  * <code>data/pontis/poll/watermarks.properties</code>, replaced atomically at each change; never a secret.
  */

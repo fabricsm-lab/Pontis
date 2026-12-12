@@ -129,7 +129,7 @@ public final class PontisNode implements PontisConfigService.Listener, Managemen
 	}
 
 	/**
-	 * Set the transports of the profile queues other than the broker of the node (D-127).
+	 * Set the transports of the profile queues other than the broker of the node.
 	 *
 	 * @param transports transports
 	 */
@@ -191,7 +191,7 @@ public final class PontisNode implements PontisConfigService.Listener, Managemen
 			"connector", "outbound execution of profile " + profile.interfaceId() + " not available in this version", false));
 
 	/**
-	 * Set the local state of the TMF hub subscriptions; with it the node runs the hub manager (D-113).
+	 * Set the local state of the TMF hub subscriptions; with it the node runs the hub manager.
 	 *
 	 * @param hubStore hub store, opened
 	 */
@@ -201,7 +201,7 @@ public final class PontisNode implements PontisConfigService.Listener, Managemen
 	}
 
 	/**
-	 * Set the watermarks and the delivery of the polled inbound messages; with them the node polls (D-117).
+	 * Set the watermarks and the delivery of the polled inbound messages; with them the node polls.
 	 *
 	 * @param pollStore    watermarks, opened
 	 * @param pollDelivery delivery of an item as inbound message
@@ -247,7 +247,7 @@ public final class PontisNode implements PontisConfigService.Listener, Managemen
 	}
 
 	/**
-	 * Download an attachment through the connection of the node to its instance (D-67).
+	 * Download an attachment through the connection of the node to its instance.
 	 */
 	private byte[] attachment(String sysId)
 	{

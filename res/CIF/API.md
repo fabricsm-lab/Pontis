@@ -1,19 +1,21 @@
 # CIF 1.0 – API contracts between CIF and Pontis
 
-Specification of the calls between the CIF application (`acn_cif`, ServiceNow) and a Pontis node, contract
-version **1.0** (D-74). It completes the LLD (2.3.3 – 2.3.10, 2.5) and `DATA-MODEL.md`; the envelope is defined by
-`envelope.schema.json`. Release 1 has one Pontis node per backend (D-70).
+Specification of the calls between the CIF application (`acn_cif`, ServiceNow) and a Pontis
+node, contract version **1.0**. It completes the LLD (2.3.3 – 2.3.10, 2.5) and `DATA-MODEL.md`;
+the envelope is defined by `envelope.schema.json`. Release 1 has one Pontis node per backend.
 
 Two APIs:
-- **CIF REST API** – Scripted REST API of the application, `https://<instance>/api/acn_cif/v1/…`, called by Pontis
-  through SMEasy (D-30).
-- **Pontis management API** – endpoints of the Pontis listener, `https://<node>:4569/pontis/…`, called by the CIF
-  dispatcher with `RESTMessageV2` (endpoint, authentication profile and mutual TLS profile taken from the agent).
+- **CIF REST API** – Scripted REST API of the application,
+  `https://<instance>/api/acn_cif/v1/…`, called by Pontis through SMEasy.
+- **Pontis management API** – endpoints of the Pontis listener, `https://<node>:4569/pontis/…`,
+  called by the CIF dispatcher with `RESTMessageV2` (endpoint, authentication profile and
+  mutual TLS profile taken from the agent).
 
-The message traffic (outbound envelope in `ecc_queue`, synchronous `POST /pontis/cif/v1/sync/{messageId}`, inbound
-`/pontis/receive/{interfaceId}`) is described in the LLD and is not repeated here, except the CIF side of the
-inbound synchronous call (1.4), the ECC input record of an inbound asynchronous message (1.7), the Pontis side of the
-outbound synchronous call (2.10, D-101) and the inbound endpoint as seen by the external systems (2.12, D-103).
+The message traffic (outbound envelope in `ecc_queue`, synchronous `POST
+/pontis/cif/v1/sync/{messageId}`, inbound `/pontis/receive/{interfaceId}`) is described in the
+LLD and is not repeated here, except the CIF side of the inbound synchronous call (1.4), the
+ECC input record of an inbound asynchronous message (1.7), the Pontis side of the outbound
+synchronous call (2.10) and the inbound endpoint as seen by the external systems (2.12).
 
 ---
 
@@ -28,35 +30,38 @@ outbound synchronous call (2.10, D-101) and the inbound endpoint as seen by the 
 | Instance identity | CIF sends `X-CIF-Instance` (`instance_id` of the instance) on every call to Pontis; Pontis refuses a call whose instance differs from the paired one (`403`, `CIF-403`, `reason = instance`) |
 | Authentication, Pontis → CIF | integration user of the backend created at pairing (Basic or OAuth2), roles `mid_server` and `acn_cif.integration`; exception: `pairing/confirm` (1.6) |
 | Authentication, CIF → Pontis | mutual TLS (client certificate of the instance) and OAuth2 or Basic (`sync.auth.type`), credentials created at pairing; exception: `POST /pontis/cif/v1/pairing` (2.1) |
-| Errors | HTTP status of D-50 and body `{"error": {"code": "CIF-4xx", "reason": "…", "message": "…", "retryable": false}}`; never a secret value or a stack trace |
-| Logging | bodies are logged with masked attributes; `POST /pontis/cif/v1/secrets` is never logged with its body (D-69) |
-| Timeouts | management calls 10 s (analysis 10 s, D-58; connectivity test 30 s); CIF REST calls answered within 5 s |
+| Errors | HTTP status of the CIF code (CIF-400 → 400, CIF-401/403 → 401/403, CIF-404 → 404, CIF-409 → 409, CIF-424 → 503, CIF-500/502/503/504 → the same status) and body `{"error": {"code": "CIF-4xx", "reason": "…", "message": "…", "retryable": false}}`; never a secret value or a stack trace |
+| Logging | bodies are logged with masked attributes; `POST /pontis/cif/v1/secrets` is never logged with its body |
+| Timeouts | management calls 10 s (analysis 10 s; connectivity test 30 s); CIF REST calls answered within 5 s |
 
 ---
 
 ## 1. CIF REST API (Pontis → CIF)
 
-Base path `/api/acn_cif/v1`. Implemented as one Scripted REST API of the application (`acn_cif`, API ID `v1`).
+Base path `/api/acn_cif/v1`. Implemented as one Scripted REST API of the application
+(`acn_cif`, API ID `v1`).
 
-| # | Method and path | Purpose | Decision |
-|---|---|---|---|
-| 1.1 | `POST /claim` | Claim the ready ECC output records of the agent | D-47 |
-| 1.2 | `POST /complete` | Write the result of an output record: input record and state of the output record | D-47 |
-| 1.3 | `POST /heartbeat` | Heartbeat of the node and state of its profiles | D-26, D-31 |
-| 1.4 | `POST /sync/{messageId}` | Inbound synchronous message executed by CIF | D-13 |
-| 1.5 | `POST /catalog` | Connector catalog of the node | D-66, D-71 |
-| 1.6 | `POST /pairing/confirm` | Confirmation of a pending pairing by the node | D-65 |
-| 1.7 | `POST /api/now/table/ecc_queue` | ECC input record of an inbound asynchronous message (Table API) | D-13, D-103 |
+| # | Method and path | Purpose |
+|---|---|---|
+| 1.1 | `POST /claim` | Claim the ready ECC output records of the agent |
+| 1.2 | `POST /complete` | Write the result of an output record: input record and state of the output record |
+| 1.3 | `POST /heartbeat` | Heartbeat of the node and state of its profiles |
+| 1.4 | `POST /sync/{messageId}` | Inbound synchronous message executed by CIF |
+| 1.5 | `POST /catalog` | Connector catalog of the node |
+| 1.6 | `POST /pairing/confirm` | Confirmation of a pending pairing by the node |
+| 1.7 | `POST /api/now/table/ecc_queue` | ECC input record of an inbound asynchronous message (Table API) |
 
-Configuration load, error log entries outside a transaction, inbound asynchronous ECC input records and the TMF hub
-subscription id stay on the Table API (`/api/now/table/…`), as in the LLD.
+Configuration load, error log entries outside a transaction, inbound asynchronous ECC input
+records and the TMF hub subscription id stay on the Table API (`/api/now/table/…`), as in the
+LLD.
 
 ### 1.1 `POST /claim`
 
-Selects, in one server-side transaction, the output records `agent = <agent>`, `topic = CIF`, `state = ready`
-(oldest first), sets them to `processing` with the claim marker `<nodeId>|<time>` in `processed`, and returns only
-the records claimed by this call. Records left in `processing` longer than `leaseSeconds` are put back to `ready`
-first (lease expiry of a dead node).
+Selects, in one server-side transaction, the output records `agent = <agent>`, `topic = CIF`,
+`state = ready` (oldest first), sets them to `processing` with the claim marker
+`<nodeId>|<time>` in `processed`, and returns only the records claimed by this call. Records
+left in `processing` longer than `leaseSeconds` are put back to `ready` first (lease expiry of
+a dead node).
 
 Request
 ```json
@@ -72,13 +77,15 @@ Response `200`
   ]
 }
 ```
-`max` ≤ `ecc.poll.batchSize`; an empty list means no work. `409` when the agent is not paired or not active.
+`max` ≤ `ecc.poll.batchSize`; an empty list means no work. `409` when the agent is not paired
+or not active.
 
 ### 1.2 `POST /complete`
 
-Closes one output record: inserts the ECC input record (`topic = CIF`, `response_to` = output `sys_id`, payload =
-response envelope) and sets the output record to `processed`, or to `error` with `error_string`. Idempotent on
-`outputSysId`: a second call for a closed record returns `200` with `alreadyClosed = true`.
+Closes one output record: inserts the ECC input record (`topic = CIF`, `response_to` = output
+`sys_id`, payload = response envelope) and sets the output record to `processed`, or to `error`
+with `error_string`. Idempotent on `outputSysId`: a second call for a closed record returns
+`200` with `alreadyClosed = true`.
 
 Request
 ```json
@@ -91,18 +98,19 @@ Response `200`
 ```json
 { "inputSysId": "a42d…", "alreadyClosed": false }
 ```
-Reprocessing (D-106): a message reprocessed from the DLQ is completed again with the optional field
-`"reprocess": { "attempt": 1, "requestedBy": "admin.user" }`. For a record already closed CIF then inserts a new
-input record (`response_to` = the same output), sets the output record to `processed` / `error` again, records the
-reprocessing in the transaction and answers `alreadyClosed = true` with the new `inputSysId`.
+Reprocessing: a message reprocessed from the DLQ is completed again with the optional field
+`"reprocess": { "attempt": 1, "requestedBy": "admin.user" }`. For a record already closed CIF
+then inserts a new input record (`response_to` = the same output), sets the output record to
+`processed` / `error` again, records the reprocessing in the transaction and answers
+`alreadyClosed = true` with the new `inputSysId`.
 
-`409` when the record was claimed again by another marker after a lease expiry (the node drops its result; the
-idempotency on `correlationId` returns the previous result to the new owner).
+`409` when the record was claimed again by another marker after a lease expiry (the node drops
+its result; the idempotency on `correlationId` returns the previous result to the new owner).
 
 ### 1.3 `POST /heartbeat`
 
-Upserts `acn_cif_agent_node` (agent + nodeId) and `acn_cif_node_profile` (node + profile) in one transaction;
-`last_heartbeat` is set by CIF. Never a secret value.
+Upserts `acn_cif_agent_node` (agent + nodeId) and `acn_cif_node_profile` (node + profile) in
+one transaction; `last_heartbeat` is set by CIF. Never a secret value.
 
 Request
 ```json
@@ -124,30 +132,35 @@ Response `200`
 ```json
 { "configVersion": "2026-12-10T08:30:00Z#42", "agentStatus": "up", "serverTime": "2026-12-10T09:00:01Z" }
 ```
-A node whose `configVersion` differs from the answer refreshes itself (D-31). `secrets` carries aliases and
-versions only; CIF updates `secret_state` / `secret_version` of the parameters from it.
+A node whose `configVersion` differs from the answer refreshes itself. `secrets` carries
+aliases and versions only; CIF updates `secret_state` / `secret_version` of the parameters from
+it.
 
 ### 1.4 `POST /sync/{messageId}`
 
-Inbound synchronous message: CIF identifies the profile and message, applies the inbound mapping on the target
-table (query, create or update) and answers in the same call. Body = canonical envelope (`execution = sync`).
+Inbound synchronous message: CIF identifies the profile and message, applies the inbound
+mapping on the target table (query, create or update) and answers in the same call. Body =
+canonical envelope (`execution = sync`).
 
-Response `200`: response envelope (`status`, `attributes` of the inbound response part). Errors as D-50
-(`404` unknown or inactive message, `409` duplicate `correlationId` with the previous result, `400` validation).
-CIF answers within the message `timeout`; above it Pontis returns `504` to the caller.
+Response `200`: response envelope (`status`, `attributes` of the inbound response part). Errors
+as in the common rules (`404` unknown or inactive message, `409` duplicate `correlationId` with
+the previous result, `400` validation). CIF answers within the message `timeout`; above it
+Pontis returns `504` to the caller.
 
-The `correlationId` of an inbound message is generated by Pontis: `PNT-yyyy-xxxxxxxxxxxx` (D-103), also in
-`X-Correlation-ID`; `header.requestedBy` is the client of the external call, `header.source.table` the target table.
-The answer must be a response envelope with the same `correlationId` (otherwise the caller gets `502`).
-Files (D-104): the request lists them in `attachments` with `ref = pending`; CIF answers with `header.source.table` and
-`header.source.sys_id` of the target record, to which Pontis uploads the files before it answers the caller (an
-answer without `sys_id` gives `502 reason = attachments`).
+The `correlationId` of an inbound message is generated by Pontis: `PNT-yyyy-xxxxxxxxxxxx` ,
+also in `X-Correlation-ID`; `header.requestedBy` is the client of the external call,
+`header.source.table` the target table. The answer must be a response envelope with the same
+`correlationId` (otherwise the caller gets `502`). Files: the request lists them in
+`attachments` with `ref = pending`; CIF answers with `header.source.table` and
+`header.source.sys_id` of the target record, to which Pontis uploads the files before it
+answers the caller (an answer without `sys_id` gives `502 reason = attachments`).
 
 ### 1.5 `POST /catalog`
 
-Publishes the connectors deployed on the node and their properties (D-66, D-71); CIF upserts `acn_cif_connector`
-and `acn_cif_connector_property` and sets the agent in `acn_cif_connector.agents`. Sent at start-up and after a
-connector feature is installed or removed.
+Publishes the connectors deployed on the node and their properties; CIF upserts
+`acn_cif_connector` and `acn_cif_connector_property` and sets the agent in
+`acn_cif_connector.agents`. Sent at start-up and after a connector feature is installed or
+removed.
 
 Request
 ```json
@@ -169,139 +182,163 @@ Request
   ]
 }
 ```
-`choices` is a comma separated text (as `acn_cif_connector_property.choices`); `mandatory` and `environmentSpecific`
-are sent only when true (D-90).
+`choices` is a comma separated text (as `acn_cif_connector_property.choices`); `mandatory` and
+`environmentSpecific` are sent only when true.
 
-Settings of the built-in `http` connector (D-97, `directions` both, feature `pontis`). Instance level: `outbound.scheme`
-(choice https, http; default https), `outbound.host` (mandatory), `outbound.port`, `outbound.path`,
-`outbound.authType` (choice none, basic, oauth2, apikey; mandatory, default none), `outbound.authPath`,
-`outbound.username`, `outbound.password` (secret), `outbound.oauth.grant` (choice client_credentials, password,
-jwt_bearer), `outbound.oauth.scope`, `outbound.oauth.user`, `outbound.oauth.userPassword` (secret),
-`outbound.oauth.privateKey` (secret, PKCS#8 PEM, jwt_bearer), `outbound.oauth.audience` (jwt_bearer, e.g.
-`https://login.salesforce.com`), `outbound.apiKey.name`,
-`outbound.apiKey.in` (choice header, query), `outbound.proxy.type` (choice none, http, socks5), `outbound.proxy.host`,
-`outbound.proxy.port`, `outbound.proxy.username`, `outbound.proxy.password` (secret). Message level (`connector_settings`):
-`method` (choice GET, POST, PUT, PATCH, DELETE), `soapAction`, `soapVersion` (choice 1.1, 1.2); files (D-99):
-`attachments.mode` (choice multipart, base64; default multipart), `attachments.field` (default `file`; the OUT body is
-the part `payload`), `attachments.path` (default `attachments`); paging of GetEntryList (D-99): `paging.type` (choice
-none, offset, cursor, nextLink), `paging.itemsPath`, `paging.pageSize` (100), `paging.limitParam` (limit),
-`paging.offsetParam` (offset), `paging.cursorParam` (cursor), `paging.cursorPath`, `paging.nextPath`,
-`paging.maxPages` (50). The LLD names are kept; `outbound.scheme`, `outbound.oauth.*`, `outbound.apiKey.*`,
-`soapVersion`, `attachments.*` and `paging.*` are additions of D-97 and D-99. Inbound settings (D-102, direction
-inbound): `inbound.authType` (choice basic, oauth2, hmac), `inbound.username`, `inbound.password` (secret),
-`inbound.hmac.header` (X-Signature), `inbound.hmac.algorithm` (HmacSHA256, HmacSHA512, HmacSHA1),
-`inbound.hmac.encoding` (hex, base64), `inbound.hmac.prefix`.
+Settings of the built-in `http` connector (`directions` both, feature `pontis`). Instance
+level: `outbound.scheme` (choice https, http; default https), `outbound.host` (mandatory),
+`outbound.port`, `outbound.path`, `outbound.authType` (choice none, basic, oauth2, apikey;
+mandatory, default none), `outbound.authPath`, `outbound.username`, `outbound.password`
+(secret), `outbound.oauth.grant` (choice client_credentials, password, jwt_bearer),
+`outbound.oauth.scope`, `outbound.oauth.user`, `outbound.oauth.userPassword` (secret),
+`outbound.oauth.privateKey` (secret, PKCS#8 PEM, jwt_bearer), `outbound.oauth.audience`
+(jwt_bearer, e.g. `https://login.salesforce.com`), `outbound.apiKey.name`, `outbound.apiKey.in`
+(choice header, query), `outbound.proxy.type` (choice none, http, socks5),
+`outbound.proxy.host`, `outbound.proxy.port`, `outbound.proxy.username`,
+`outbound.proxy.password` (secret). Message level (`connector_settings`): `method` (choice GET,
+POST, PUT, PATCH, DELETE), `soapAction`, `soapVersion` (choice 1.1, 1.2); files:
+`attachments.mode` (choice multipart, base64; default multipart), `attachments.field` (default
+`file`; the OUT body is the part `payload`), `attachments.path` (default `attachments`); paging
+of GetEntryList: `paging.type` (choice none, offset, cursor, nextLink), `paging.itemsPath`,
+`paging.pageSize` (100), `paging.limitParam` (limit), `paging.offsetParam` (offset),
+`paging.cursorParam` (cursor), `paging.cursorPath`, `paging.nextPath`, `paging.maxPages` (50).
+The LLD names are kept; `outbound.scheme`, `outbound.oauth.*`, `outbound.apiKey.*`,
+`soapVersion`, `attachments.*` and `paging.*` are additions to the LLD. Inbound settings
+(direction inbound): `inbound.authType` (choice basic, oauth2, hmac), `inbound.username`,
+`inbound.password` (secret), `inbound.hmac.header` (X-Signature), `inbound.hmac.algorithm`
+(HmacSHA256, HmacSHA512, HmacSHA1), `inbound.hmac.encoding` (hex, base64),
+`inbound.hmac.prefix`.
 
-Settings of the `jdbc` connector (D-118, `directions` outbound, feature `pontis-jdbc`). Instance level: `jdbc.url`
-(mandatory, e.g. `jdbc:oracle:thin:@//db-host:1521/SERVICE`), `jdbc.driver` (default from the URL: oracle, sqlserver,
-postgresql, mysql, mariadb, db2, h2), `jdbc.username`, `jdbc.password` (secret), `jdbc.schema`, `jdbc.pool.maxSize`
-(5), `jdbc.testQuery`, `jdbc.columnCase` (choice lower, upper, asis; default lower). Message level
-(`connector_settings`): `sql` (one statement with named parameters `:name`, bound from the OUT body), `jdbc.maxRows`
-(1000), `jdbc.generatedKeys` (key columns of an INSERT), `jdbc.outParameters` (procedure OUT parameters,
-`name:TYPE,...`).
+Settings of the `jdbc` connector (`directions` outbound, feature `pontis-jdbc`). Instance
+level: `jdbc.url` (mandatory, e.g. `jdbc:oracle:thin:@//db-host:1521/SERVICE`), `jdbc.driver`
+(default from the URL: oracle, sqlserver, postgresql, mysql, mariadb, db2, h2),
+`jdbc.username`, `jdbc.password` (secret), `jdbc.schema`, `jdbc.pool.maxSize` (5),
+`jdbc.testQuery`, `jdbc.columnCase` (choice lower, upper, asis; default lower). Message level
+(`connector_settings`): `sql` (one statement with named parameters `:name`, bound from the OUT
+body), `jdbc.maxRows` (1000), `jdbc.generatedKeys` (key columns of an INSERT),
+`jdbc.outParameters` (procedure OUT parameters, `name:TYPE,...`).
 
-Settings of the `ssh` connector (D-120, `directions` outbound, feature `pontis-ssh`). Instance level: `ssh.host`
-(mandatory), `ssh.port` (22), `ssh.username` (mandatory), `ssh.authType` (choice key, password; default key),
-`ssh.privateKey` (secret), `ssh.passphrase` (secret), `ssh.password` (secret), `ssh.hostKey` (mandatory: fingerprint
-`SHA256:...` or public key line of the host), `ssh.shell` (choice bash, sh, powershell, pwsh; default from the script).
-Message level (`connector_settings`): `script` (id of an approved script of the node, `etc/pontis/scripts/<id>.sh` or
-`.ps1`), `ssh.maxOutput` (1048576), `ssh.exitCodes` (e.g. `1:CIF-404,2:CIF-409`).
+Settings of the `ssh` connector (`directions` outbound, feature `pontis-ssh`). Instance level:
+`ssh.host` (mandatory), `ssh.port` (22), `ssh.username` (mandatory), `ssh.authType` (choice
+key, password; default key), `ssh.privateKey` (secret), `ssh.passphrase` (secret),
+`ssh.password` (secret), `ssh.hostKey` (mandatory: fingerprint `SHA256:...` or public key line
+of the host), `ssh.shell` (choice bash, sh, powershell, pwsh; default from the script). Message
+level (`connector_settings`): `script` (id of an approved script of the node,
+`etc/pontis/scripts/<id>.sh` or `.ps1`), `ssh.maxOutput` (1048576), `ssh.exitCodes` (e.g.
+`1:CIF-404,2:CIF-409`).
 
-Settings of the `sftp` connector (D-121, `directions` both, feature `pontis-sftp`). Instance level: `sftp.host`
-(mandatory), `sftp.port` (22), `sftp.username` (mandatory), `sftp.authType` (choice key, password; default key),
-`sftp.privateKey`, `sftp.passphrase`, `sftp.password` (secrets), `sftp.hostKey` (mandatory, as `ssh.hostKey`),
-`sftp.directory` (base directory, default the login directory). Message level (`connector_settings`): `sftp.file`
-(path under the directory, with `{attribute}`, `{correlationId}`, `{timestamp}`; for `attachments` and GetEntryList a
-directory), `sftp.content` (choice body, attachments), `sftp.encoding` (choice text, base64), `sftp.maxFileSize`
-(10485760), `sftp.pattern` (`*`); inbound polled messages: `poll.interval`, `poll.path` (directory), `sftp.minAge`
-(10 s), `sftp.maxFiles` (100), `sftp.archiveDir` (`<poll.path>/archive`), `sftp.errorDir` (`<poll.path>/error`). An
-inbound item has `name`, `path`, `size`, `lastUpdate` and `content` (or `contentBase64`); dedup rule recommended on
+Settings of the `sftp` connector (`directions` both, feature `pontis-sftp`). Instance level:
+`sftp.host` (mandatory), `sftp.port` (22), `sftp.username` (mandatory), `sftp.authType` (choice
+key, password; default key), `sftp.privateKey`, `sftp.passphrase`, `sftp.password` (secrets),
+`sftp.hostKey` (mandatory, as `ssh.hostKey`), `sftp.directory` (base directory, default the
+login directory). Message level (`connector_settings`): `sftp.file` (path under the directory,
+with `{attribute}`, `{correlationId}`, `{timestamp}`; for `attachments` and GetEntryList a
+directory), `sftp.content` (choice body, attachments), `sftp.encoding` (choice text, base64),
+`sftp.maxFileSize` (10485760), `sftp.pattern` (`*`); inbound polled messages: `poll.interval`,
+`poll.path` (directory), `sftp.minAge` (10 s), `sftp.maxFiles` (100), `sftp.archiveDir`
+(`<poll.path>/archive`), `sftp.errorDir` (`<poll.path>/error`). An inbound item has `name`,
+`path`, `size`, `lastUpdate` and `content` (or `contentBase64`); dedup rule recommended on
 `path` + `lastUpdate`.
 
-The `graphql`, `odata` and `salesforce` connectors (D-122, D-123) run on the transport of the `http` connector: their
-instance settings are the `outbound.*` settings of `http` (base URL, authentication, OAuth2, proxy, TLS), plus their
-own. Polled inbound messages of all the connectors below: `poll.interval`, `poll.path`; the poll call carries
-`poll.since` (time of the last change delivered), used as `{since}` in the templates.
+The `graphql`, `odata` and `salesforce` connectors run on the transport of the `http`
+connector: their instance settings are the `outbound.*` settings of `http` (base URL,
+authentication, OAuth2, proxy, TLS), plus their own. Polled inbound messages of all the
+connectors below: `poll.interval`, `poll.path`; the poll call carries `poll.since` (time of the
+last change delivered), used as `{since}` in the templates.
 
-Settings of the `ldap` connector (D-122, `directions` both, feature `pontis-ldap`). Instance level: `ldap.url`
-(mandatory, `ldap://` or `ldaps://`), `ldap.startTls` (false), `ldap.bindDn`, `ldap.password` (secret), `ldap.baseDn`
-(mandatory), `ldap.binaryAttributes`. Message level: `ldap.dn` (DN template with `{attribute}`, values escaped),
-`ldap.base`, `ldap.filter` (with `{attribute}` and `{since}`, values escaped), `ldap.scope` (choice base, one, sub;
-default sub), `ldap.attributes`, `ldap.objectClasses` (CreateEntry), `ldap.maxResults` (1000); polled: `poll.path`
-(search base), changes by `modifyTimestamp`.
+Settings of the `ldap` connector (`directions` both, feature `pontis-ldap`). Instance level:
+`ldap.url` (mandatory, `ldap://` or `ldaps://`), `ldap.startTls` (false), `ldap.bindDn`,
+`ldap.password` (secret), `ldap.baseDn` (mandatory), `ldap.binaryAttributes`. Message level:
+`ldap.dn` (DN template with `{attribute}`, values escaped), `ldap.base`, `ldap.filter` (with
+`{attribute}` and `{since}`, values escaped), `ldap.scope` (choice base, one, sub; default
+sub), `ldap.attributes`, `ldap.objectClasses` (CreateEntry), `ldap.maxResults` (1000); polled:
+`poll.path` (search base), changes by `modifyTimestamp`.
 
-Settings of the `graphql` connector (D-122, `directions` both, feature `pontis-graphql`). Instance level:
-`graphql.path` (endpoint relative to the base URL, default `graphql`). Message level: `graphql.query` (query or
-mutation; the request is its variables, with `since` when polled), `graphql.operationName`, `graphql.resultPath`
-(path of the answer in `data`), `graphql.partial` (choice fault, data: answer with data and errors), `poll.timeField`
-(lastUpdate).
+Settings of the `graphql` connector (`directions` both, feature `pontis-graphql`). Instance
+level: `graphql.path` (endpoint relative to the base URL, default `graphql`). Message level:
+`graphql.query` (query or mutation; the request is its variables, with `since` when polled),
+`graphql.operationName`, `graphql.resultPath` (path of the answer in `data`), `graphql.partial`
+(choice fault, data: answer with data and errors), `poll.timeField` (lastUpdate).
 
-Settings of the `odata` connector (D-122, `directions` both, feature `pontis-odata`). Instance level: `odata.csrf`
-(false; SAP Gateway: fetch `X-CSRF-Token` before the writes). Message level: `odata.entitySet`, `odata.key` (key
-template, e.g. `'{id}'` or `OrderID={id}`, literals escaped), `odata.filter` (with `{attribute}` and `{since}`),
-`odata.select`, `odata.expand`, `odata.orderby`, `odata.top`, `odata.maxPages` (20), `odata.exclude` (properties left
-out of the body), `odata.returnRepresentation` (true), `poll.timeField` (lastUpdate).
+Settings of the `odata` connector (`directions` both, feature `pontis-odata`). Instance level:
+`odata.csrf` (false; SAP Gateway: fetch `X-CSRF-Token` before the writes). Message level:
+`odata.entitySet`, `odata.key` (key template, e.g. `'{id}'` or `OrderID={id}`, literals
+escaped), `odata.filter` (with `{attribute}` and `{since}`), `odata.select`, `odata.expand`,
+`odata.orderby`, `odata.top`, `odata.maxPages` (20), `odata.exclude` (properties left out of
+the body), `odata.returnRepresentation` (true), `poll.timeField` (lastUpdate).
 
-Settings of the `salesforce` connector (D-123, `directions` both, feature `pontis-salesforce`). Instance level:
-`sf.apiVersion` (62.0); login with `outbound.oauth.grant` jwt_bearer or client_credentials. Message level:
-`sf.operation` (choice sobject, query, composite, apex, bulkIngest, bulkQuery, bulkJob, stream; default sobject), `sf.object`,
-`sf.id` (`{Id}`), `sf.externalIdField` / `sf.externalId` (upsert), `sf.fields`, `sf.soql` (literals escaped, `{since}`
-as a SOQL date-time), `sf.exclude`, `sf.path` (Apex REST), `sf.maxRecords`, `sf.bulkOperation` (insert, update,
-upsert, delete, hardDelete; default insert), `poll.timeField` (lastUpdate). Polled by SOQL, or with `sf.operation =
-stream` (D-128) from a Streaming API channel in `poll.path` (`/data/<Object>ChangeEvent`, `/data/ChangeEvents`,
-`/event/<Event>__e`), with `sf.replay` (choice new, retained; default new: first subscription only) and `sf.maxEvents`
-(500, events per poll). Each event is one item: `channel`, `replayId`, `lastUpdate` (commit or creation time),
-`entityName`, `changeType`, `recordIds` (Change Data Capture), `schema`, `payload`.
+Settings of the `salesforce` connector (`directions` both, feature `pontis-salesforce`).
+Instance level: `sf.apiVersion` (62.0); login with `outbound.oauth.grant` jwt_bearer or
+client_credentials. Message level: `sf.operation` (choice sobject, query, composite, apex,
+bulkIngest, bulkQuery, bulkJob, stream; default sobject), `sf.object`, `sf.id` (`{Id}`),
+`sf.externalIdField` / `sf.externalId` (upsert), `sf.fields`, `sf.soql` (literals escaped,
+`{since}` as a SOQL date-time), `sf.exclude`, `sf.path` (Apex REST), `sf.maxRecords`,
+`sf.bulkOperation` (insert, update, upsert, delete, hardDelete; default insert),
+`poll.timeField` (lastUpdate). Polled by SOQL, or with `sf.operation = stream` from a Streaming
+API channel in `poll.path` (`/data/<Object>ChangeEvent`, `/data/ChangeEvents`,
+`/event/<Event>__e`), with `sf.replay` (choice new, retained; default new: first subscription
+only) and `sf.maxEvents` (500, events per poll). Each event is one item: `channel`, `replayId`,
+`lastUpdate` (commit or creation time), `entityName`, `changeType`, `recordIds` (Change Data
+Capture), `schema`, `payload`.
 
-Settings of the `mail` connector (D-124, `directions` both, feature `pontis-mail`). Instance level: `mail.smtp.host`,
-`mail.smtp.port`, `mail.smtp.security` (choice starttls, ssl, none; default starttls), `mail.from` (outbound);
-`mail.imap.host`, `mail.imap.port`, `mail.imap.security` (choice ssl, starttls, none; default ssl) (inbound);
-`mail.username`, `mail.authType` (choice password, oauth2), `mail.password` (secret; the client secret with oauth2),
-`mail.oauth.tokenUrl`, `mail.oauth.clientId`, `mail.oauth.scope`. Message level: `mail.to`, `mail.cc`, `mail.bcc`,
-`mail.replyTo`, `mail.subject` (templates with `{attribute}`; CR/LF refused), `mail.format` (choice text, html);
-polled: `poll.path` (IMAP folder), `mail.maxMessages` (50), `mail.maxSize` (10485760), `mail.archiveFolder`
-(`Pontis/Archive`), `mail.errorFolder` (`Pontis/Error`). An inbound item has `uid`, `messageId`, `from`, `to`, `cc`,
-`subject`, `lastUpdate`, `text`, `html`, `attachments` (`name`, `contentType`, `size`, `contentBase64`). The answer of a send
-is `{ "messageId", "recipients" }`.
+Settings of the `mail` connector (`directions` both, feature `pontis-mail`). Instance level:
+`mail.smtp.host`, `mail.smtp.port`, `mail.smtp.security` (choice starttls, ssl, none; default
+starttls), `mail.from` (outbound); `mail.imap.host`, `mail.imap.port`, `mail.imap.security`
+(choice ssl, starttls, none; default ssl) (inbound); `mail.username`, `mail.authType` (choice
+password, oauth2), `mail.password` (secret; the client secret with oauth2),
+`mail.oauth.tokenUrl`, `mail.oauth.clientId`, `mail.oauth.scope`. Message level: `mail.to`,
+`mail.cc`, `mail.bcc`, `mail.replyTo`, `mail.subject` (templates with `{attribute}`; CR/LF
+refused), `mail.format` (choice text, html); polled: `poll.path` (IMAP folder),
+`mail.maxMessages` (50), `mail.maxSize` (10485760), `mail.archiveFolder` (`Pontis/Archive`),
+`mail.errorFolder` (`Pontis/Error`). An inbound item has `uid`, `messageId`, `from`, `to`,
+`cc`, `subject`, `lastUpdate`, `text`, `html`, `attachments` (`name`, `contentType`, `size`,
+`contentBase64`). The answer of a send is `{ "messageId", "recipients" }`.
 
-Settings of the `jms` connector (D-125, `directions` both, feature `pontis-jms`). Instance level: `jms.url`
-(mandatory, Artemis URL), `jms.username`, `jms.password` (secret). Message level: `jms.destination` (`queue:NAME`,
-`topic:NAME` or `NAME`), `jms.bodyType` (choice text, bytes), `jms.properties` (`name=value` pairs with `{attribute}`),
-`jms.replyTo` (request-reply queue), `jms.persistent` (true), `jms.priority` (4), `jms.timeToLive` (0 s); polled:
-`poll.path` (queue), `jms.maxMessages` (100), `jms.errorQueue` (`<queue>.error`). An inbound item has `messageId`,
-`correlationId`, `destination`, `lastUpdate`, `redelivered`, `properties`, `body` (or `bodyBase64`).
+Settings of the `jms` connector (`directions` both, feature `pontis-jms`). Instance level:
+`jms.url` (mandatory, Artemis URL), `jms.username`, `jms.password` (secret). Message level:
+`jms.destination` (`queue:NAME`, `topic:NAME` or `NAME`), `jms.bodyType` (choice text, bytes),
+`jms.properties` (`name=value` pairs with `{attribute}`), `jms.replyTo` (request-reply queue),
+`jms.persistent` (true), `jms.priority` (4), `jms.timeToLive` (0 s); polled: `poll.path`
+(queue), `jms.maxMessages` (100), `jms.errorQueue` (`<queue>.error`). An inbound item has
+`messageId`, `correlationId`, `destination`, `lastUpdate`, `redelivered`, `properties`, `body`
+(or `bodyBase64`).
 
-Settings of the `kafka` connector (D-126, `directions` both, feature `pontis-kafka`). Instance level:
-`kafka.bootstrapServers` (mandatory), `kafka.security` (choice plaintext, ssl, sasl_ssl, sasl_plaintext),
-`kafka.sasl.mechanism` (choice PLAIN, SCRAM-SHA-256, SCRAM-SHA-512; default SCRAM-SHA-512), `kafka.username`,
-`kafka.password` (secret). Message level: `kafka.topic`, `kafka.key` and `kafka.headers` (templates with
-`{attribute}`), `kafka.bodyType` (choice text, bytes); polled: `poll.path` (topic), `kafka.groupId`
-(`pontis-<interfaceId>-<messageId>`), `kafka.offsetReset` (choice latest, earliest), `kafka.maxMessages` (100),
-`kafka.errorTopic`. An inbound item has `messageId` (`topic-partition@offset`), `topic`, `partition`, `offset`, `key`,
-`lastUpdate`, `headers`, `body` (or `bodyBase64`); the answer of a send is `{ "topic", "partition", "offset" }`.
+Settings of the `kafka` connector (`directions` both, feature `pontis-kafka`). Instance level:
+`kafka.bootstrapServers` (mandatory), `kafka.security` (choice plaintext, ssl, sasl_ssl,
+sasl_plaintext), `kafka.sasl.mechanism` (choice PLAIN, SCRAM-SHA-256, SCRAM-SHA-512; default
+SCRAM-SHA-512), `kafka.username`, `kafka.password` (secret). Message level: `kafka.topic`,
+`kafka.key` and `kafka.headers` (templates with `{attribute}`), `kafka.bodyType` (choice text,
+bytes); polled: `poll.path` (topic), `kafka.groupId` (`pontis-<interfaceId>-<messageId>`),
+`kafka.offsetReset` (choice latest, earliest), `kafka.maxMessages` (100), `kafka.errorTopic`.
+An inbound item has `messageId` (`topic-partition@offset`), `topic`, `partition`, `offset`,
+`key`, `lastUpdate`, `headers`, `body` (or `bodyBase64`); the answer of a send is `{ "topic",
+"partition", "offset" }`.
 
-Response `200`: `{ "connectors": 1, "properties": 5 }`. A connector no longer published by any agent is set to
-`deprecated`, never deleted (connector instances may still reference it).
+Response `200`: `{ "connectors": 1, "properties": 5 }`. A connector no longer published by any
+agent is set to `deprecated`, never deleted (connector instances may still reference it).
 
 ### 1.7 ECC input record of an inbound asynchronous message (Table API)
 
-Not an operation of the Scripted REST API: `POST /api/now/table/ecc_queue?sysparm_fields=sys_id` (role
-`mid_server`), headers of section 0. Fields: `agent` (`karaf.<dc>`), `topic` (`ecc.topic.in`, `CIF_IN`), `queue` =
-`input`, `name` = message id (D-93), `source` = correlationId (`PNT-…`, D-103), `payload` = inbound envelope
-(`execution = async`). The sensor of CIF processes it; Pontis does not wait for the processing. Pontis writes the
-record only after the dedup and ordering rules of the message (D-59) let the event through.
+Not an operation of the Scripted REST API: `POST
+/api/now/table/ecc_queue?sysparm_fields=sys_id` (role `mid_server`), headers of section 0.
+Fields: `agent` (`karaf.<dc>`), `topic` (`ecc.topic.in`, `CIF_IN`), `queue` = `input`, `name` =
+message id, `source` = correlationId (`PNT-…`), `payload` = inbound envelope (`execution =
+async`). The sensor of CIF processes it; Pontis does not wait for the processing. Pontis writes
+the record only after the dedup and ordering rules of the message let the event through.
 
-With files (D-104) the record is inserted with `state = processing`, the files are uploaded to it
-(`POST /api/now/attachment/file?table_name=ecc_queue&table_sys_id=…&file_name=…`), then the record is updated
-(`PATCH /api/now/table/ecc_queue/{sys_id}`) with the envelope listing them (`attachments[].ref` = attachment
-`sys_id`) and `state = ready`; a failed upload sets `state = error` with `error_string`. The CIF sensor runs on an
-insert with `state = ready` and on a change of `state` to `ready`; the inbound processor copies the attachments of
-the input record to the target record.
+With files the record is inserted with `state = processing`, the files are uploaded to it
+(`POST /api/now/attachment/file?table_name=ecc_queue&table_sys_id=…&file_name=…`), then the
+record is updated (`PATCH /api/now/table/ecc_queue/{sys_id}`) with the envelope listing them
+(`attachments[].ref` = attachment `sys_id`) and `state = ready`; a failed upload sets `state =
+error` with `error_string`. The CIF sensor runs on an insert with `state = ready` and on a
+change of `state` to `ready`; the inbound processor copies the attachments of the input record
+to the target record.
 
 ### 1.6 `POST /pairing/confirm`
 
-Second step of the pairing (D-65), called by the node on the instance URL it was bound to, over TLS with the public
-certificate of the instance. Not authenticated by a user: the call proves the one-time code.
+Second step of the pairing, called by the node on the instance URL it was bound to, over TLS
+with the public certificate of the instance. Not authenticated by a user: the call proves the
+one-time code.
 
 Request
 ```json
@@ -316,43 +353,44 @@ Response `200`
   "integrationUser": { "type": "basic", "username": "pontis.karaf.dc1", "password": "…" },
   "instanceClientCertificate": "-----BEGIN CERTIFICATE-----…" }
 ```
-The key of the HMAC is the code in upper case without separators (`7KQ4-M2XP-9D` → `7KQ4M2XP9D`), UTF-8; the
-`X-Correlation-ID` of the call is the `pairingId` (D-90).
+The key of the HMAC is the code in upper case without separators (`7KQ4-M2XP-9D` →
+`7KQ4M2XP9D`), UTF-8; the `X-Correlation-ID` of the call is the `pairingId`.
 
-CIF checks that a pairing `pairingId` is pending (started by 2.1, not older than 15 minutes), that the proof matches
-the code entered by the administrator, and that the contract versions are compatible (`426` otherwise); it then
-creates the integration user, stores `endpointAuth` in the authentication profile of the agent, sets
-`pairing_state = paired` and forgets the code. Any failure sets the pairing to `unpaired` and answers `403`
-without detail. The credentials in this call cross only the two TLS endpoints; Pontis stores its own in the local
-store (D-69).
+CIF checks that a pairing `pairingId` is pending (started by 2.1, not older than 15 minutes),
+that the proof matches the code entered by the administrator, and that the contract versions
+are compatible (`426` otherwise); it then creates the integration user, stores `endpointAuth`
+in the authentication profile of the agent, sets `pairing_state = paired` and forgets the code.
+Any failure sets the pairing to `unpaired` and answers `403` without detail. The credentials in
+this call cross only the two TLS endpoints; Pontis stores its own in the local store.
 
 ---
 
 ## 2. Pontis management API (CIF → Pontis)
 
-Base path `/pontis` (`listen.context`, D-36), listener port 4569.
+Base path `/pontis` (`listen.context`), listener port 4569.
 
-| # | Method and path | Purpose | Decision |
-|---|---|---|---|
-| 2.1 | `POST /pontis/cif/v1/pairing` | Start of the pairing, with the one-time code | D-65 |
-| 2.2 | `GET /pontis/cif/v1/health` | Health of the node | LLD |
-| 2.3 | `POST /pontis/refresh-config` | Configuration refresh, all profiles or some | D-32, D-70 |
-| 2.4 | `POST /pontis/cif/v1/analyze` | Analysis of a transformation source | D-58 |
-| 2.5 | `POST /pontis/cif/v1/test/{interfaceId}` | Connectivity test of a profile | D-33 |
-| 2.6 | `GET /pontis/cif/v1/dlq/{interfaceId}`, `POST …/reprocess`, `POST …/delete` | Dead-letter queue | D-34, D-37 |
-| 2.7 | `POST /pontis/cif/v1/secrets` | Set a secret of a connector instance | D-69 |
-| 2.8 | `GET /pontis/cif/v1/connectors` | Connectors deployed and state of the backend scope settings | D-66, D-71 |
-| 2.9 | `POST /pontis/cif/v1/tokens/revoke` | Revocation of inbound tokens | D-44, D-77 |
-| 2.10 | `POST /pontis/cif/v1/sync/{messageId}` | Outbound synchronous message (`sync.path`) | D-04, D-50, D-101 |
-| 2.11 | `POST /pontis/auth/token`, `POST /pontis/auth/revoke` | OAuth 2.0 tokens of CIF (`sync.auth.type = OAUTH2`) and of the external systems | D-42, D-43, D-102 |
-| 2.12 | `POST /pontis/receive/{interfaceId}` | Inbound messages of the external systems (not called by CIF) | D-54, D-59, D-103 |
-| – | `/pontis/simulator` | Reserved: the simulator runs inside the node, no HTTP call (D-105) | LLD, D-105 |
+| # | Method and path | Purpose |
+|---|---|---|
+| 2.1 | `POST /pontis/cif/v1/pairing` | Start of the pairing, with the one-time code |
+| 2.2 | `GET /pontis/cif/v1/health` | Health of the node |
+| 2.3 | `POST /pontis/refresh-config` | Configuration refresh, all profiles or some |
+| 2.4 | `POST /pontis/cif/v1/analyze` | Analysis of a transformation source |
+| 2.5 | `POST /pontis/cif/v1/test/{interfaceId}` | Connectivity test of a profile |
+| 2.6 | `GET /pontis/cif/v1/dlq/{interfaceId}`, `POST …/reprocess`, `POST …/delete` | Dead-letter queue |
+| 2.7 | `POST /pontis/cif/v1/secrets` | Set a secret of a connector instance |
+| 2.8 | `GET /pontis/cif/v1/connectors` | Connectors deployed and state of the backend scope settings |
+| 2.9 | `POST /pontis/cif/v1/tokens/revoke` | Revocation of inbound tokens |
+| 2.10 | `POST /pontis/cif/v1/sync/{messageId}` | Outbound synchronous message (`sync.path`) |
+| 2.11 | `POST /pontis/auth/token`, `POST /pontis/auth/revoke` | OAuth 2.0 tokens of CIF (`sync.auth.type = OAUTH2`) and of the external systems |
+| 2.12 | `POST /pontis/receive/{interfaceId}` | Inbound messages of the external systems (not called by CIF) |
+| – | `/pontis/simulator` | Reserved: the simulator runs inside the node, no HTTP call |
 
 ### 2.1 `POST /pontis/cif/v1/pairing`
 
-Accepted only while a code generated by `acn:pairing-code --instance <url>` is valid (15 minutes, single use) and
-only when `instanceUrl` equals the URL the code is bound to; no other authentication (the node has no credentials
-of the instance yet). Answers `202` and starts 1.6 towards `instanceUrl`.
+Accepted only while a code generated by `acn:pairing-code --instance <url>` is valid (15
+minutes, single use) and only when `instanceUrl` equals the URL the code is bound to; no other
+authentication (the node has no credentials of the instance yet). Answers `202` and starts 1.6
+towards `instanceUrl`.
 
 Request
 ```json
@@ -364,18 +402,19 @@ Response `202`
 { "nodeId": "pontis-dc1-01", "nonce": "q1w2e3…", "serverCertificate": "-----BEGIN CERTIFICATE-----…",
   "contractVersions": ["1.0"] }
 ```
-Five wrong codes in a row block the pairing endpoint until a new code is generated. The CIF console shows the
-pairing as `pending` until 1.6 completes.
+Five wrong codes in a row block the pairing endpoint until a new code is generated. The CIF
+console shows the pairing as `pending` until 1.6 completes.
 
 ### 2.2 `GET /pontis/cif/v1/health`
 
-`200 { "status": "up", "nodeId": "pontis-dc1-01", "agent": "karaf.dc1", "version": "1.0.0", "contractVersions": ["1.0"], "startedAt": "…" }`;
-`503` with the same body and `status = down` when the node cannot reach the instance or its broker.
+`200 { "status": "up", "nodeId": "pontis-dc1-01", "agent": "karaf.dc1", "version": "1.0.0",
+"contractVersions": ["1.0"], "startedAt": "…" }`; `503` with the same body and `status = down`
+when the node cannot reach the instance or its broker.
 
 ### 2.3 `POST /pontis/refresh-config`
 
-Request `{ "profiles": ["pipeline"], "reason": "activation", "requestedBy": "admin.user" }` (`profiles` empty = all).
-Response `200`
+Request `{ "profiles": ["pipeline"], "reason": "activation", "requestedBy": "admin.user" }`
+(`profiles` empty = all). Response `200`
 ```json
 { "nodeId": "pontis-dc1-01", "configVersion": "2026-12-10T08:30:00Z#42",
   "applied": ["pipeline"], "errors": [ { "profile": "noc_tt", "code": "CIF-424", "message": "secret missing: karaf:noc_tt.password" } ] }
@@ -383,8 +422,9 @@ Response `200`
 
 ### 2.4 `POST /pontis/cif/v1/analyze`
 
-As D-58, D-95. Same checks as health (contract, instance, pinned certificate, CIF system account). Timeout 10 s.
-The source is compiled with the runtime engine but not run, and is never logged.
+Analysis of a transformation source before it is saved. Same checks as health (contract,
+instance, pinned certificate, CIF system account). Timeout 10 s. The source is compiled with
+the runtime engine but not run, and is never logged.
 
 Request
 ```json
@@ -393,8 +433,8 @@ Request
                   { "name": "disks[*].sizeGb", "part": "request", "type": "integer" },
                   { "name": "vmId", "part": "response", "type": "string" } ] }
 ```
-`language`: `xslt2`, `xslt3` or `jsonata`; `type`: `OUT`, `IN` or `FAULT`; `attributes`: the declared attributes of
-the message (all parts; a bare string is a name with no part).
+`language`: `xslt2`, `xslt3` or `jsonata`; `type`: `OUT`, `IN` or `FAULT`; `attributes`: the
+declared attributes of the message (all parts; a bare string is a name with no part).
 
 Response `200` (also for a source with errors)
 ```json
@@ -404,26 +444,28 @@ Response `200` (also for a source with errors)
                 { "level": "warning", "message": "mandatory attribute hostname not used" },
                 { "level": "error", "message": "Static error … ", "line": 3 } ] }
 ```
-`status` is the worst `level` (`info` does not count). `attributes`: for OUT the names read (`cif:attr`, `$attr`; a
-group as `prefix[*]`), for IN / FAULT the names produced (`cif:attribute name="…"`, JSONata object keys), offered to
-CIF as proposals. Checks: unknown name (with the closest declared one), attribute of another part, group without
-declared `prefix[*]` attributes → error; declared or mandatory attribute not used, dynamic name, direct XPath on
-`cif:attribute` → warning; IN attribute not declared → info.
+`status` is the worst `level` (`info` does not count). `attributes`: for OUT the names read
+(`cif:attr`, `$attr`; a group as `prefix[*]`), for IN / FAULT the names produced
+(`cif:attribute name="…"`, JSONata object keys), offered to CIF as proposals. Checks: unknown
+name (with the closest declared one), attribute of another part, group without declared
+`prefix[*]` attributes → error; declared or mandatory attribute not used, dynamic name, direct
+XPath on `cif:attribute` → warning; IN attribute not declared → info.
 
 ### 2.5 `POST /pontis/cif/v1/test/{interfaceId}`
 
-Request `{ "healthPath": "/health" }` (optional, relative to the base URL of the connector instance). Steps of the
-http connector: `dns`, `tcp` / `tls`, `token` (OAuth2 only), `health` (`skipped` without health path); a secret not
-set on the node gives a failed `secrets` step; the first failure stops the test (D-107). Steps of the jdbc connector
-(D-118): `driver`, `connect` (one connection outside the pool; database product and version), `query`
-(`jdbc.testQuery`, `skipped` when not set). Steps of the ssh connector (D-120): `connect`, `hostKey`, `auth`; no command
-is run. Steps of the sftp connector (D-121): `connect`, `hostKey`, `auth`, `directory` (the
-base directory can be listed). Steps of the ldap connector (D-122): `connect`, `auth`, `baseDn`. Steps of
-the graphql, odata and salesforce connectors: the steps of http, then `graphql` (`{ __typename }`), `metadata`
-(`$metadata`) or `api` (`/limits`). Steps of the mail connector (D-124): `smtp`, `imap` (`skipped` when the
-instance has no host for it). Steps of the jms connector (D-125): `connect`. Steps of the kafka connector (D-126):
-`connect` (topics listed within 10 s). `status` is `ok` or
-`failed`; `404` unknown profile or no connector instance, `503` connector not deployed. Response `200`
+Request `{ "healthPath": "/health" }` (optional, relative to the base URL of the connector
+instance). Steps of the http connector: `dns`, `tcp` / `tls`, `token` (OAuth2 only), `health`
+(`skipped` without health path); a secret not set on the node gives a failed `secrets` step;
+the first failure stops the test. Steps of the jdbc connector: `driver`, `connect` (one
+connection outside the pool; database product and version), `query` (`jdbc.testQuery`,
+`skipped` when not set). Steps of the ssh connector: `connect`, `hostKey`, `auth`; no command
+is run. Steps of the sftp connector: `connect`, `hostKey`, `auth`, `directory` (the base
+directory can be listed). Steps of the ldap connector : `connect`, `auth`, `baseDn`. Steps of
+the graphql, odata and salesforce connectors: the steps of http, then `graphql` (`{ __typename
+}`), `metadata` (`$metadata`) or `api` (`/limits`). Steps of the mail connector: `smtp`, `imap`
+(`skipped` when the instance has no host for it). Steps of the jms connector: `connect`. Steps
+of the kafka connector: `connect` (topics listed within 10 s). `status` is `ok` or `failed`;
+`404` unknown profile or no connector instance, `503` connector not deployed. Response `200`
 ```json
 { "interfaceId": "pipeline", "nodeId": "pontis-dc1-01", "status": "failed",
   "steps": [ { "name": "dns", "status": "ok", "durationMs": 3 },
@@ -432,9 +474,15 @@ instance has no host for it). Steps of the jms connector (D-125): `connect`. Ste
 
 ### 2.6 Dead-letter queue
 
-- `GET /pontis/cif/v1/dlq/{interfaceId}?offset=0&limit=50` → `{ "total": 3, "items": [ { "correlationId", "message", "errorCode", "errorText", "attempts", "failedAt", "body" } ] }` (`body` with masked attributes only).
-- `POST /pontis/cif/v1/dlq/{interfaceId}/reprocess` with `{ "correlationIds": ["…"] | "all": true, "requestedBy": "…" }` → `{ "reprocessed": 2 }` (the idempotency entry is put back in processing and the new result is completed with `reprocess`, D-106; a message unknown to the idempotency store or already succeeded stays in the DLQ and is not counted).
-- `POST /pontis/cif/v1/dlq/{interfaceId}/delete` with `{ "correlationIds": […] | "all": true, "reason": "…", "requestedBy": "…" }` → `{ "deleted": 1 }`.
+- `GET /pontis/cif/v1/dlq/{interfaceId}?offset=0&limit=50` → `{ "total": 3, "items": [ {
+  "correlationId", "message", "errorCode", "errorText", "attempts", "failedAt", "body" } ] }`
+  (`body` with masked attributes only).
+- `POST /pontis/cif/v1/dlq/{interfaceId}/reprocess` with `{ "correlationIds": ["…"] | "all":
+  true, "requestedBy": "…" }` → `{ "reprocessed": 2 }` (the idempotency entry is put back in
+  processing and the new result is completed with `reprocess`; a message unknown to the
+  idempotency store or already succeeded stays in the DLQ and is not counted).
+- `POST /pontis/cif/v1/dlq/{interfaceId}/delete` with `{ "correlationIds": […] | "all": true,
+  "reason": "…", "requestedBy": "…" }` → `{ "deleted": 1 }`.
 
 ### 2.7 `POST /pontis/cif/v1/secrets`
 
@@ -443,54 +491,61 @@ Request
 { "interfaceId": "pipeline", "property": "outbound.password", "alias": "pipeline.outbound.password",
   "value": "…", "requestedBy": "admin.user" }
 ```
-Response `200 { "alias": "pipeline.outbound.password", "version": 3, "setAt": "2026-12-10T09:05:00Z" }`.
-`403` (`CIF-403`, `reason = security_level`) when the profile has security level High; `404` unknown profile or
-no `secret` property of that name in its connector instance; `400` when the alias is not the one of the `karaf:`
-reference of the property; `503` when the local store is locked (D-107). The body is never logged, the value is encrypted at once into the local store (Jasypt) and the affected
-connections are renewed.
+Response `200 { "alias": "pipeline.outbound.password", "version": 3, "setAt":
+"2026-12-10T09:05:00Z" }`. `403` (`CIF-403`, `reason = security_level`) when the profile has
+security level High; `404` unknown profile or no `secret` property of that name in its
+connector instance; `400` when the alias is not the one of the `karaf:` reference of the
+property; `503` when the local store is locked. The body is never logged, the value is
+encrypted at once into the local store (Jasypt) and the affected connections are renewed.
 
 ### 2.8 `GET /pontis/cif/v1/connectors`
 
-`200 { "connectors": [ { "name": "sftp", "version": "1.0.0", "feature": "pontis-sftp" } ], "instances": [ { "interfaceId": "pipeline", "connector": "http", "settingsVersion": 3, "applyState": "applied", "error": null } ] }`;
-`applyState = error` with the reason when the connector of the instance is not deployed on the node.
+`200 { "connectors": [ { "name": "sftp", "version": "1.0.0", "feature": "pontis-sftp" } ],
+"instances": [ { "interfaceId": "pipeline", "connector": "http", "settingsVersion": 3,
+"applyState": "applied", "error": null } ] }`; `applyState = error` with the reason when the
+connector of the instance is not deployed on the node.
 
 ### 2.9 `POST /pontis/cif/v1/tokens/revoke`
 
-Request `{ "interfaceId": "noc_tt", "clientId": "noc-system", "requestedBy": "admin.user" }` (at least one of
-`interfaceId`, `clientId`). Response `200 { "revoked": 4 }` (access and refresh tokens). Logged without token values.
-Also on the node: `acn:token-revoke --profile <interfaceId> --client <clientId>`.
+Request `{ "interfaceId": "noc_tt", "clientId": "noc-system", "requestedBy": "admin.user" }`
+(at least one of `interfaceId`, `clientId`). Response `200 { "revoked": 4 }` (access and
+refresh tokens). Logged without token values. Also on the node: `acn:token-revoke --profile
+<interfaceId> --client <clientId>`.
 
 ### 2.10 `POST /pontis/cif/v1/sync/{messageId}`
 
-Outbound synchronous message, sent by the CIF dispatcher (`RESTMessageV2`, generic REST message "CIF Pontis Sync").
-Headers of section 0 (`X-CIF-Contract`, `X-CIF-Instance`, `X-Correlation-ID` = `correlationId`), `Content-Type:
-application/json`, client certificate of the instance, Basic `auth.system.user` (`sync.auth.type = BASIC`) or a
-bearer token of `/pontis/auth/token` (`OAUTH2`, 2.11). Body = request envelope with `execution = sync` and
+Outbound synchronous message, sent by the CIF dispatcher (`RESTMessageV2`, generic REST message
+"CIF Pontis Sync"). Headers of section 0 (`X-CIF-Contract`, `X-CIF-Instance`,
+`X-Correlation-ID` = `correlationId`), `Content-Type: application/json`, client certificate of
+the instance, Basic `auth.system.user` (`sync.auth.type = BASIC`) or a bearer token of
+`/pontis/auth/token` (`OAUTH2`, 2.11). Body = request envelope with `execution = sync` and
 `header.message` = `{messageId}`.
 
 | Answer | When |
 |---|---|
 | `200` + response envelope (`status = SUCCESS`, response attributes after IN) | the external system answered with success |
-| `4xx` / `5xx` + canonical error (D-50) | refused call, unknown profile or message, FAULT (`error` of the FAULT transformation or the default mapping of D-97), timeout |
+| `4xx` / `5xx` + canonical error | refused call, unknown profile or message, FAULT (`error` of the FAULT transformation or the default mapping of the connector), timeout |
 
-Checks, in this order: method (`CIF-400`), contract (`426`), instance (`403`), client certificate (`403`; an
-untrusted certificate is refused by TLS), credentials (`401`), envelope (`CIF-400`: request, `execution = sync`,
-message of the path, `X-Correlation-ID`), profile and message active on the node (`CIF-404`), message `sync` and
-`outbound` (`CIF-400`).
+Checks, in this order: method (`CIF-400`), contract (`426`), instance (`403`), client
+certificate (`403`; an untrusted certificate is refused by TLS), credentials (`401`), envelope
+(`CIF-400`: request, `execution = sync`, message of the path, `X-Correlation-ID`), profile and
+message active on the node (`CIF-404`), message `sync` and `outbound` (`CIF-400`).
 
-Timeout cascade (D-101): CIF waits the `timeout` of the message (default 8000 ms); margin = an eighth of it, between
-250 ms and 1 s; Pontis answers before min(`timeout` − margin, `sync.maxTimeout`) (`504 CIF-504 reason = timeout`);
-the external call is stopped at min(Pontis limit − margin, `send_timeout`) (`504 CIF-504`). Example 8 → 7 → 6 s,
-3 → 2.625 → 2.25 s. No retry, no queue, no idempotency store; `retryable` in the error tells CIF whether the user may
-try again. At most 64 calls run at once on a node (`503 CIF-503 reason = busy`). Bodies are never logged; the log
-line holds correlationId, profile, message, status and time.
+Timeout cascade: CIF waits the `timeout` of the message (default 8000 ms); margin = an eighth
+of it, between 250 ms and 1 s; Pontis answers before min(`timeout` − margin, `sync.maxTimeout`)
+(`504 CIF-504 reason = timeout`); the external call is stopped at min(Pontis limit − margin,
+`send_timeout`) (`504 CIF-504`). Example 8 → 7 → 6 s, 3 → 2.625 → 2.25 s. No retry, no queue,
+no idempotency store; `retryable` in the error tells CIF whether the user may try again. At
+most 64 calls run at once on a node (`503 CIF-503 reason = busy`). Bodies are never logged; the
+log line holds correlationId, profile, message, status and time.
 
 ### 2.11 `POST /pontis/auth/token`, `POST /pontis/auth/revoke`
 
-OAuth 2.0 endpoints (RFC 6749, RFC 7009) for the clients of the node: CIF (`auth.system.user`, when
-`sync.auth.type = OAUTH2`) and the external systems of the profiles with `inbound.authType = oauth2`. Body
-`application/x-www-form-urlencoded`; client authentication `client_secret_basic` (header `Authorization: Basic`) or
-`client_secret_post` (`client_id`, `client_secret`).
+OAuth 2.0 endpoints (RFC 6749, RFC 7009) for the clients of the node: CIF (`auth.system.user`,
+when `sync.auth.type = OAUTH2`) and the external systems of the profiles with `inbound.authType
+= oauth2`. Body `application/x-www-form-urlencoded`; client authentication
+`client_secret_basic` (header `Authorization: Basic`) or `client_secret_post` (`client_id`,
+`client_secret`).
 
 | Request | Answer |
 |---|---|
@@ -498,33 +553,36 @@ OAuth 2.0 endpoints (RFC 6749, RFC 7009) for the clients of the node: CIF (`auth
 | `grant_type=refresh_token&refresh_token=…` | `200`, new pair of the same chain; the refresh token is used once, a second use revokes the chain |
 | `/pontis/auth/revoke`: `token=…` | `200 {}` always for an authenticated client; revokes the chain of the token |
 
-Errors (RFC 6749 5.2): `401 {"error": "invalid_client"}`, `400 invalid_request`, `invalid_grant`, `invalid_scope`,
-`unsupported_grant_type`. `Cache-Control: no-store`. Tokens are opaque (32 random bytes, base64url), kept in memory by
-their SHA-256 only, lost at a restart of the node (the client requests a new one). A token is refused (and revoked)
-when the credentials of its profile changed, the profile is no longer active or no longer OAuth2. Lifetimes
-`auth.token.lifetime` (900 s) and `auth.refreshToken.lifetime` (86400 s).
+Errors (RFC 6749 5.2): `401 {"error": "invalid_client"}`, `400 invalid_request`,
+`invalid_grant`, `invalid_scope`, `unsupported_grant_type`. `Cache-Control: no-store`. Tokens
+are opaque (32 random bytes, base64url), kept in memory by their SHA-256 only, lost at a
+restart of the node (the client requests a new one). A token is refused (and revoked) when the
+credentials of its profile changed, the profile is no longer active or no longer OAuth2.
+Lifetimes `auth.token.lifetime` (900 s) and `auth.refreshToken.lifetime` (86400 s).
 
 ### 2.12 `POST /pontis/receive/{interfaceId}`
 
-Inbound endpoint of a profile, called by its external system (not by CIF; no `X-CIF-*` header), REST (JSON) or SOAP
-(XML), authenticated with the inbound type of the profile (1.5, 2.11). The body is read as XML (JSON in its W3C
-representation) and identified by the `identification_rule` of the inbound messages of the profile (first match by
-`order`); the IN transformation gives the inbound attributes (D-103).
+Inbound endpoint of a profile, called by its external system (not by CIF; no `X-CIF-*` header),
+REST (JSON) or SOAP (XML), authenticated with the inbound type of the profile (1.5, 2.11). The
+body is read as XML (JSON in its W3C representation) and identified by the
+`identification_rule` of the inbound messages of the profile (first match by `order`); the IN
+transformation gives the inbound attributes.
 
 | Answer | When |
 |---|---|
 | `ack_status` (default `202`) + `{"correlationId": "PNT-…", "status": "accepted"}` | asynchronous message delivered as ECC input record (1.7) |
 | `ack_status` + `{"status": "duplicate"}` / `{"status": "outdated"}` | event id already delivered (`dedup_rule`) / event older than the last one of the same target record (`ordering_rule`); not delivered |
 | `200` + body of the OUT transformation | synchronous message answered by CIF (1.4) |
-| `413` | file type not allowed or file too large (D-104) |
+| `413` | file type not allowed or file too large |
 | `401` (+ `WWW-Authenticate`), `403`, `404`, `400` | refused call, no inbound type, profile not active or no message identified, body not readable or mandatory attribute missing |
 | `503` (+ `Retry-After: 30`), `504`, `5xx` of CIF | profile paused, node busy (64 calls), instance not reachable, timeout of the message, error of CIF |
 
-Files (D-104): `multipart/form-data` (part `payload` = message, parts with a file name = files) or base64 in the
-JSON body (message setting `attachments.mode = base64`, array `attachments.path`, items `name`, `contentType`,
-`content`); allowed types and size of the profile, else `413 CIF-413`; body limit `listen.maxBodyMb` (64).
+Files: `multipart/form-data` (part `payload` = message, parts with a file name = files) or
+base64 in the JSON body (message setting `attachments.mode = base64`, array `attachments.path`,
+items `name`, `contentType`, `content`); allowed types and size of the profile, else `413
+CIF-413`; body limit `listen.maxBodyMb` (64).
 
-An XML caller gets an empty body with the acknowledgement (SOAP one-way). After the identification, an error is
-written by the FAULT transformations of the message (attributes `error.code`, `error.reason`, `error.message`), or as
-the canonical error body without them. `X-Correlation-ID` carries the correlationId once it is generated. Bodies are
-never logged.
+An XML caller gets an empty body with the acknowledgement (SOAP one-way). After the
+identification, an error is written by the FAULT transformations of the message (attributes
+`error.code`, `error.reason`, `error.message`), or as the canonical error body without them.
+`X-Correlation-ID` carries the correlationId once it is generated. Bodies are never logged.

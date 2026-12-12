@@ -73,7 +73,7 @@ import java.util.concurrent.TimeUnit;
  * 	<li>the {@link LocalSecretStore} for the PID <code>com.acn.pontis.secrets</code>, opened with the master key of the
  * 	environment variable named by <code>secrets.masterKey.env</code>;</li>
  * 	<li>the {@link PontisNode}, which connects the node to the paired instance (heartbeat, catalog, configuration);</li>
- * 	<li>the Camel context <code>pontis</code>, with the HTTPS listener (D-92) in front of the {@link Management};</li>
+ * 	<li>the Camel context <code>pontis</code>, with the HTTPS listener in front of the {@link Management};</li>
  * 	<li>the {@link PairingService}, which writes the pairing into <code>etc/com.acn.pontis.cfg</code> through Config
  * 	Admin and into the local store;</li>
  * </ul>
@@ -107,7 +107,7 @@ public final class PontisActivator implements BundleActivator
 		registrations.add(context.registerService(new String[]{ManagedService.class.getName(), LocalSecretStore.class.getName()}, store, pid(LocalSecretStore.PID)));
 
 		node = new PontisNode(store, connectors, versions(context));
-		// transports of the profile queues offered by other bundles (kafka, D-127)
+		// transports of the profile queues offered by other bundles (kafka)
 		transports = new ProfileTransports();
 		node.setTransports(transports);
 		transports.open(context);
@@ -117,11 +117,11 @@ public final class PontisActivator implements BundleActivator
 		configService.addListener(config -> openStore(store, config));
 		configService.addListener(node);
 
-		// built-in http connector (D-82, D-97); keystore passwords from the local store
+		// built-in http connector; keystore passwords from the local store
 		http = new HttpConnector(version(), () -> keystoreDir(configService.getConfig()), alias -> store.isOpen() && store.contains(alias) ? store.resolve(alias).toCharArray() : null, Clock.systemUTC());
         connectors.add(http);
 
-		// built-in tmf connector (D-82): TMF conventions on the transport of the http connector
+		// built-in tmf connector: TMF conventions on the transport of the http connector
 		connectors.add(new TmfConnector(http, version()));
 
 		PairingService pairing = new PairingService(configService::getConfig, store, keys -> writeConfig(context, keys),
@@ -131,14 +131,14 @@ public final class PontisActivator implements BundleActivator
 		camel.getCamelContextExtension().setName("pontis");
 		camel.start();
 
-		// one engine for the analysis and the runtime (D-28); transform.timeout is read at each run
+		// one engine for the analysis and the runtime; transform.timeout is read at each run
 		TransformEngine engine = new TransformEngine(() -> transformTimeout(configService.getConfig()));
 		node.setTransformEngine(engine);
 
         Management api = new Management(configService::getConfig, pairing, store, node, () -> pinned(configService.getConfig()),
 				new TransformAnalyzer(engine), context.getBundle().getVersion().toString());
 
-        // clients and tokens of the node (D-102): registry in memory, emptied by a restart
+        // clients and tokens of the node: registry in memory, emptied by a restart
 		Clients clients = new Clients(configService::getConfig, node::agentConfig, store);
 		tokens = new TokenService(() -> lifetime(configService.getConfig(), PontisConfig.AUTH_TOKEN_LIFETIME, "900"),
 				() -> lifetime(configService.getConfig(), PontisConfig.AUTH_REFRESH_TOKEN_LIFETIME, "86400"), clients::fingerprint, Clock.systemUTC());
@@ -147,7 +147,7 @@ public final class PontisActivator implements BundleActivator
         sync = new SyncService(configService::getConfig, node::agentConfig, node::executor, api);
 
         AuthProcess auth = new AuthProcess(clients, tokens);
-		// TMF hub subscriptions (D-113, D-115): local state with the SHA-256 of the hub tokens
+		// TMF hub subscriptions: local state with the SHA-256 of the hub tokens
 		HubStore hubStore = new HubStore(Path.of(System.getProperty("karaf.data", "data"), "pontis", "hub"));
 
         try
@@ -162,7 +162,7 @@ public final class PontisActivator implements BundleActivator
 
 		InboundAuthenticator authenticator = new InboundAuthenticator(clients, tokens, hubStore::check);
 
-        // dedup and ordering of the inbound messages (D-103): local, persistent, never a secret
+        // dedup and ordering of the inbound messages: local, persistent, never a secret
 		InboundStore inboundStore = new InboundStore(Path.of(System.getProperty("karaf.data", "data"), "pontis", "inbound"), () -> inboundRetention(configService.getConfig()), Clock.systemUTC());
 
 		try
@@ -175,7 +175,7 @@ public final class PontisActivator implements BundleActivator
 		}
 		inbound = new InboundService(configService::getConfig, node::agentConfig, node::platformClient, authenticator, clients, engine, inboundStore, Clock.systemUTC());
 
-		// polling of the inbound messages (D-117): watermarks only, never a secret
+		// polling of the inbound messages: watermarks only, never a secret
 		PollStore pollStore = new PollStore(Path.of(System.getProperty("karaf.data", "data"), "pontis", "poll"));
 
 		try
@@ -197,7 +197,7 @@ public final class PontisActivator implements BundleActivator
 		node.setCamel(camel);
 
 		registrations.add(context.registerService(PontisNode.class, node, null));
-		// the http transport for the connector bundles built on it (D-122)
+		// the http transport for the connector bundles built on it
 		Hashtable<String, Object> httpProperties = new Hashtable<>();
 		httpProperties.put(PontisConnector.SERVICE_PROPERTY, HttpConnector.NAME);
 		registrations.add(context.registerService(PontisConnector.class, http, httpProperties));

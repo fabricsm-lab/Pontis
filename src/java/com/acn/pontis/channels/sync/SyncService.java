@@ -42,9 +42,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 /**
- * Synchronous channel (route <code>sync-receive</code>, D-04, D-50, D-101): <code>POST
+ * Synchronous channel (route <code>sync-receive</code>): <code>POST
  * {listen.context}{sync.path}/{messageId}</code> with a request envelope, answered in the same call with the response
- * envelope (200) or the canonical error (status of D-50). No queue, no retry, no idempotency store: CIF never sends a
+ * envelope (200) or the canonical error (HTTP status of the CIF error code). No queue, no retry, no idempotency store: CIF never sends a
  * synchronous message twice.
  * <p>
  * Steps: authentication of CIF (contract, paired instance, pinned client certificate, <code>sync.auth.type</code>),
@@ -120,7 +120,7 @@ public final class SyncService implements AutoCloseable
 	}
 
 	/**
-	 * Compute the timeout cascade of a message (D-04, D-101): CIF waits <code>timeout</code> of the message (default
+	 * Compute the timeout cascade of a message: CIF waits <code>timeout</code> of the message (default
 	 * 8000 ms); Pontis answers a margin earlier, at most <code>sync.maxTimeout</code>; the external call ends a margin
 	 * before Pontis, at most <code>send_timeout</code> of the profile. Margin = an eighth of the CIF timeout, between
 	 * 250 ms and 1 s (8 s → 7 s → 6 s).

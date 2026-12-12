@@ -34,7 +34,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * <code>acn:broker-account</code>: create or renew the broker account of Pontis (D-85): a user <code>jms.username</code>
+ * <code>acn:broker-account</code>: create or renew the broker account of Pontis: a user <code>jms.username</code>
  * (default <code>pontis</code>) with the role <code>pontis</code> in the Karaf JAAS realm used by the embedded Artemis,
  * with a random password stored as <code>karaf:jms.password</code> in the local store. The password is never shown;
  * the asynchronous channel reconnects with it.
@@ -106,7 +106,7 @@ public class BrokerAccountCommand implements Action
 		if (!"true".equalsIgnoreCase(String.valueOf(entry.getOptions().get("encryption.enabled"))))
 		{
 			System.out.println("Note: the realm keeps passwords in clear text (etc/users.properties): set encryption.enabled = true "
-					+ "in etc/org.apache.karaf.jaas.cfg, restart Karaf, then run this command again (D-96).");
+					+ "in etc/org.apache.karaf.jaas.cfg, restart Karaf, then run this command again.");
 		}
 		return null;
 	}

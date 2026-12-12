@@ -128,7 +128,7 @@ public final class ProfileProcessor
 		int retries = profile.retryCount() != null ? profile.retryCount() : DEFAULT_RETRIES;
 		if (attempt <= retries)
 		{
-			// a Retry-After of the external system wins when it is longer (D-76)
+			// a Retry-After of the external system wins when it is longer
 			long delay = Math.max(delay(profile, attempt), retryAfter);
 			log.warn("{} {} attempt {} failed ({} {}), retry {}/{} in {} s", profile.interfaceId(), correlationId, attempt, error.code(),
 					error.message(), attempt, retries, delay / 1000);

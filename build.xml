@@ -38,7 +38,7 @@
 	<property name="src.dir" value="${basedir}/src"/>
 	<property name="src.java.dir" value="${src.dir}/java"/>
 	<property name="src.test.dir" value="${src.dir}/test"/>
-	<!-- optional connectors (D-84): one package per connector, src/java/com/acn/pontis/connector/<name>, each built
+	<!-- optional connectors: one package per connector, src/java/com/acn/pontis/connector/<name>, each built
 	as its own bundle and left out of pontis.jar -->
 	<property name="src.connectors.dir" value="${src.java.dir}/com/acn/pontis/connector"/>
 
@@ -52,8 +52,10 @@
 	     of the tests; not on the classpath of pontis.jar or of another connector: an undeclared dependency fails the build -->
 	<property name="libs.connectors.dir" value="${libs.dir}/connectors"/>
 
-	<!-- SMEasy distribution built by the sibling project (source of libs/smeasy, see 1.1.Libs-SMEasy) -->
-	<property name="smeasy.dist.dir" value="${basedir}/../SMEasy/.out/dist/smeasy/libs"/>
+	<!-- SMEasy, the sibling project: its distribution is the source of libs/smeasy (1.1.Libs-SMEasy) and of the SMEasy
+	     kar deployed with Pontis (7.0.Deploy) -->
+	<property name="smeasy.dir" value="${basedir}/../SMEasy"/>
+	<property name="smeasy.dist.dir" value="${smeasy.dir}/.out/dist/smeasy/libs"/>
 
 	<!-- Define resources folder: res/conf = configuration templates (etc/*.cfg.example), res/karaf = feature repository -->
 	<property name="res.dir" value="${basedir}/res"/>
@@ -85,6 +87,37 @@
 
 	<property name="kar.dir" value="${build.temp.dir}/kar"/>
 	<property name="kar.repository.dir" value="${kar.dir}/repository"/>
+	<property name="pdf.dir" value="${build.temp.dir}/pdf"/>
+
+	<!-- PDF manuals (5.2.Docs-Man): commonmark and Mermaid of libs/tools, and the browser printing the PDFs:
+	     -Dchrome=<path>, else chrome.path of build.properties, else Chrome / Chromium in its usual place -->
+	<path id="pdf.classpath">
+		<fileset dir="${libs.tools.dir}" includes="commonmark-*.jar"/>
+	</path>
+	<pathconvert property="pdf.mermaid">
+		<fileset dir="${libs.tools.dir}" includes="mermaid-*.min.js"/>
+	</pathconvert>
+	<condition property="chrome" value="${chrome.path}">
+		<and>
+			<isset property="chrome.path"/>
+			<available file="${chrome.path}"/>
+		</and>
+	</condition>
+	<condition property="chrome" value="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome">
+		<available file="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"/>
+	</condition>
+	<condition property="chrome" value="C:/Program Files/Google/Chrome/Application/chrome.exe">
+		<available file="C:/Program Files/Google/Chrome/Application/chrome.exe"/>
+	</condition>
+	<condition property="chrome" value="/usr/bin/google-chrome">
+		<available file="/usr/bin/google-chrome"/>
+	</condition>
+	<condition property="chrome" value="/usr/bin/chromium">
+		<available file="/usr/bin/chromium"/>
+	</condition>
+	<condition property="chrome" value="/usr/bin/chromium-browser">
+		<available file="/usr/bin/chromium-browser"/>
+	</condition>
 
 	<!-- ant-contrib (foreach over the connector folders) -->
 	<taskdef resource="net/sf/antcontrib/antcontrib.properties">
@@ -222,7 +255,7 @@
 
 	<!-- pontis: the OSGi bundle. The plain jar is built in the temp directory, then bnd adds the OSGi headers:
 	Import-Package computed from the classes (version ranges from the jars of the classpath); the only exported
-	package is the connector SPI, used by the connector bundles (D-84).
+	package is the connector SPI, used by the connector bundles.
 	Bundle-Activator is set only when the activator class is compiled. -->
 	<target name="2.1.Bundle-JAR" depends="2.0.Compile" description="Build the pontis bundle">
 		<condition property="bundle.activator.header" value="Bundle-Activator: ${bundle.activator}" else="">
@@ -267,7 +300,7 @@ ${bundle.activator.header}
 	</target>
 
 
-	<!-- Connector bundles (D-84): one bundle com.acn.pontis.connector.<name> per package com/acn/pontis/connector/<name>, compiled
+	<!-- Connector bundles: one bundle com.acn.pontis.connector.<name> per package com/acn/pontis/connector/<name>, compiled
 	against the Pontis classes (connector SPI). Its activator, when present, is com.acn.pontis.connector.<name>.Activator
 	and registers the PontisConnector service. Output: libs/pontis-connector-<name>.jar of the distribution. -->
 	<target name="2.2.Conns-JAR" depends="2.1.Bundle-JAR" description="Build the connector bundles">
@@ -367,8 +400,51 @@ ${connector.activator.header}
 	</target>
 
 
-	<!-- Documentation of the distribution: javadoc in docs/api -->
-	<target name="5.0.Docs" depends="5.1.Docs-Javadoc" description="Generate the documentation"/>
+	<!--
+	  docs/<NAME>.pdf of the distribution for the manuals doc/<NAME>.md: each Markdown file turned into HTML (commonmark,
+	  build tool res/md2html/MarkdownPage.java, Mermaid diagrams drawn by libs/tools/mermaid-*.min.js)
+	  and printed to PDF by a headless Chrome / Chromium. Without a browser the PDFs are skipped with a warning.
+	-->
+	<macrodef name="doc-pdf">
+		<attribute name="name"/>
+		<attribute name="title"/>
+		<sequential>
+			<java classname="MarkdownPage" fork="true" failonerror="true">
+				<classpath>
+					<path refid="pdf.classpath"/>
+					<pathelement location="${pdf.dir}/classes"/>
+				</classpath>
+				<arg file="${basedir}/doc/@{name}.md"/>
+				<arg file="${pdf.dir}/@{name}.html"/>
+				<arg value="${project.fullname}: @{title}"/>
+				<arg file="${pdf.mermaid}"/>
+			</java>
+
+			<makeurl file="${pdf.dir}/@{name}.html" property="pdf.url.@{name}"/>
+
+			<!-- Chrome may end with a non-zero code after printing (virtual time budget): the PDF itself is checked -->
+			<delete file="${dist.doc.dir}/@{name}.pdf"/>
+			<exec executable="${chrome}" failonerror="false" resultproperty="pdf.exit.@{name}" output="${pdf.dir}/chrome-@{name}.log">
+				<arg value="--headless"/>
+				<arg value="--disable-gpu"/>
+				<arg value="--no-pdf-header-footer"/>
+				<arg value="--virtual-time-budget=20000"/>
+				<arg value="--print-to-pdf=${dist.doc.dir}/@{name}.pdf"/>
+				<arg value="${pdf.url.@{name}}"/>
+			</exec>
+			<fail message="${dist.doc.dir}/@{name}.pdf not created by ${chrome} (exit code ${pdf.exit.@{name}}, see ${pdf.dir}/chrome-@{name}.log)">
+				<condition>
+					<not>
+						<available file="${dist.doc.dir}/@{name}.pdf"/>
+					</not>
+				</condition>
+			</fail>
+		</sequential>
+	</macrodef>
+
+
+	<!-- Documentation of the distribution: javadoc in docs/api, PDF manuals in docs -->
+	<target name="5.0.Docs" depends="5.1.Docs-Javadoc, 5.2.Docs-Man" description="Generate the javadoc and the PDF manuals"/>
 
 	<!-- Generates the API documentation -->
 	<target name="5.1.Docs-Javadoc" depends="2.0.Compile" description="Generate the javadoc">
@@ -385,6 +461,25 @@ ${connector.activator.header}
 				<include name="com/acn/pontis/**"/>
 			</packageset>
 		</javadoc>
+	</target>
+
+
+	<!-- PDF manuals from the Markdown files of doc/ -->
+	<target name="5.2.Docs-Man" description="Generate the PDF manuals (docs/INSTALL.pdf)">
+		<if>
+			<isset property="chrome"/>
+			<then>
+				<delete dir="${pdf.dir}"/>
+				<mkdir dir="${pdf.dir}/classes"/>
+				<mkdir dir="${dist.doc.dir}"/>
+				<javac srcdir="${res.dir}/md2html" destdir="${pdf.dir}/classes" classpathref="pdf.classpath" release="${compiler.release}"
+					   includeantruntime="false" encoding="UTF-8"/>
+				<doc-pdf name="INSTALL" title="Installation and Deployment"/>
+			</then>
+			<else>
+				<echo level="warning" message="docs/*.pdf skipped: no Chrome / Chromium found (set -Dchrome=&lt;path&gt;)"/>
+			</else>
+		</if>
 	</target>
 
 
@@ -452,15 +547,64 @@ ${connector.activator.header}
 
 
 	<!--
-	  Local deployment in the Karaf home given by deployment.path (build.properties), for testing on this machine:
-	  - the bundle in deploy/ (hot deployment of Karaf; the installed one is replaced);
-	  - the configuration templates in etc/ as *.example, and etc/com.acn.pontis.cfg only when it does not exist;
-	    the secrets store and the keystores are never touched.
+	  SMEasy kar of the version required by the features of Pontis (smeasy.version, from ../SMEasy/core.properties): taken
+	  from the distribution of ../SMEasy; when it is missing, SMEasy is built first (ant 6.0.Dist in ../SMEasy).
 	  -->
-	<target name="7.0.Deploy" depends="3.0.Bin" description="Deploy the bundle in the local Karaf of deployment.path (build.properties)">
-		<fail unless="deployment.path" message="deployment.path is not set: add it to build.properties (deployment.path = ${user.home}/Programs/Karaf)"/>
+	<target name="-smeasy-kar">
+		<property name="smeasy.kar" value="${smeasy.dir}/.out/dist/smeasy/conf/karaf/smeasy-${smeasy.version}.kar"/>
+		<if>
+			<not>
+				<available file="${smeasy.kar}"/>
+			</not>
+			<then>
+				<fail message="SMEasy not found in ${smeasy.dir}: check out SMEasy next to Pontis or set -Dsmeasy.dir">
+					<condition>
+						<not>
+							<available file="${smeasy.dir}/build.xml"/>
+						</not>
+					</condition>
+				</fail>
+				<echo message="${smeasy.kar} not found: building SMEasy (ant 6.0.Dist in ${smeasy.dir})"/>
+				<ant dir="${smeasy.dir}" antfile="build.xml" target="6.0.Dist" inheritall="false" inheritrefs="false"/>
+				<fail message="${smeasy.kar} not built by SMEasy (version ${smeasy.version} of ${smeasy.dir}/core.properties)">
+					<condition>
+						<not>
+							<available file="${smeasy.kar}"/>
+						</not>
+					</condition>
+				</fail>
+			</then>
+		</if>
+	</target>
 
-		<copy file="${dist.libs.dir}/${project.name}.jar" tofile="${deploy.dir}/deploy/${project.name}.jar" overwrite="true"/>
+
+	<!--
+	  Local deployment in the Karaf home given by deployment.path (build.properties), for testing on this machine:
+	  - the SMEasy kar (built first when missing) and the Pontis kar, with every connector bundle, in deploy/: Karaf
+	    installs their feature repositories without starting a feature; then, in the Karaf console:
+	    feature:install pontis pontis-<connector> ...;
+	  - the configuration templates in etc/ as *.example, and etc/com.acn.pontis.cfg only when it does not exist; the
+	    secrets store and the keystores are never touched;
+	  - the Oracle JDBC driver (demonstration) in the Maven repository of Karaf (system/), for the feature pontis-jdbc:
+	    the only library that is never in the kar.
+	  A pontis.jar left in deploy/ by an older version of this target is removed: the bundle comes from the feature.
+	  -->
+	<target name="7.0.Deploy" depends="-smeasy-kar, 6.0.Dist" description="Deploy the SMEasy and Pontis kars in the local Karaf of deployment.path (build.properties)">
+		<fail unless="deployment.path" message="deployment.path is not set: add it to build.properties (deployment.path = ${user.home}/Programs/Karaf)"/>
+		<fail message="${deploy.dir} is not the home of a Karaf (no bin/karaf, etc/config.properties): set deployment.path in build.properties">
+			<condition>
+				<not>
+					<and>
+						<available file="${deploy.dir}/bin/karaf"/>
+						<available file="${deploy.dir}/etc/config.properties"/>
+					</and>
+				</not>
+			</condition>
+		</fail>
+
+		<delete file="${deploy.dir}/deploy/${project.name}.jar" quiet="true"/>
+		<copy file="${smeasy.kar}" todir="${deploy.dir}/deploy" overwrite="true"/>
+		<copy file="${dist.karaf.dir}/${project.name}-${project.version}.kar" todir="${deploy.dir}/deploy" overwrite="true"/>
 
 		<copy todir="${deploy.dir}/etc" overwrite="true">
 			<fileset dir="${res.dir}/conf" includes="*.example" erroronmissingdir="false"/>
@@ -468,10 +612,10 @@ ${connector.activator.header}
 		<available file="${deploy.dir}/etc/com.acn.pontis.cfg" property="has.deployed.cfg"/>
 		<copy file="${res.dir}/conf/com.acn.pontis.cfg.example" tofile="${deploy.dir}/etc/com.acn.pontis.cfg" failonerror="false" unless:set="has.deployed.cfg"/>
 
-		<!-- Oracle JDBC driver (demonstration) in the Karaf system repository, for the feature pontis-jdbc -->
 		<copy file="${libs.jdbc.dir}/ojdbc11-${ojdbc.version}.jar" tofile="${deploy.dir}/system/com/oracle/database/jdbc/ojdbc11/${ojdbc.version}/ojdbc11-${ojdbc.version}.jar" failonerror="false"/>
 
-		<echo message="Deployed in ${deploy.dir}"/>
+		<echo message="Deployed in ${deploy.dir}: smeasy-${smeasy.version}.kar and ${project.name}-${project.version}.kar in deploy/."/>
+		<echo message="In the Karaf console: feature:install pontis, then pontis-&lt;connector&gt; for the connectors needed (doc/INSTALL.md)."/>
 	</target>
 
 </project>

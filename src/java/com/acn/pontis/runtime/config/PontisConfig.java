@@ -80,16 +80,16 @@ public final class PontisConfig
 	public static final String ECC_TOPIC_OUT = "ecc.topic.out";
 	/** ECC topic of the input records. */
 	public static final String ECC_TOPIC_IN = "ecc.topic.in";
-	/** Time a processed correlationId and its response are kept by the idempotency store (D-93). */
+	/** Time a processed correlationId and its response are kept by the idempotency store. */
 	public static final String IDEMPOTENCY_RETENTION = "idempotency.retention";
-	/** Time a dedup or ordering entry of the inbound messages is kept after its last change (D-103). */
+	/** Time a dedup or ordering entry of the inbound messages is kept after its last change. */
 	public static final String INBOUND_RETENTION = "inbound.retention";
-	/** Limit of one transformation run (D-95). */
+	/** Limit of one transformation run. */
 	public static final String TRANSFORM_TIMEOUT = "transform.timeout";
 
 	/** Default transport of the profiles: <code>activemq</code> (embedded Artemis) or <code>kafka</code>. */
 	public static final String TRANSPORT_DEFAULT = "transport.default";
-	/** URL of the JMS broker: <code>tcp://127.0.0.1:61616</code> (broker embedded in the node, D-73, D-85) or an external Artemis. */
+	/** URL of the JMS broker: <code>tcp://127.0.0.1:61616</code> (broker embedded in the node) or an external Artemis. */
 	public static final String JMS_BROKER_URL = "jms.broker.url";
 	/** Broker account of Pontis (JAAS user with role <code>pontis</code>, default <code>pontis</code>). */
 	public static final String JMS_USERNAME = "jms.username";
@@ -97,7 +97,7 @@ public final class PontisConfig
 	public static final String JMS_PASSWORD = "jms.password";
 	/** Kafka bootstrap servers, only for Kafka profiles. */
 	public static final String KAFKA_BOOTSTRAP_SERVERS = "kafka.bootstrapServers";
-	/** Security of the Kafka transport: plaintext, ssl, sasl_ssl or sasl_plaintext (D-127). */
+	/** Security of the Kafka transport: plaintext, ssl, sasl_ssl or sasl_plaintext. */
 	public static final String KAFKA_SECURITY = "kafka.security";
 	/** SASL mechanism of the Kafka transport: PLAIN, SCRAM-SHA-256 or SCRAM-SHA-512. */
 	public static final String KAFKA_SASL_MECHANISM = "kafka.sasl.mechanism";
@@ -112,13 +112,13 @@ public final class PontisConfig
 	public static final String LISTEN_ADDRESS = "listen.address";
 	/** Port of the HTTPS listener. */
 	public static final String LISTEN_PORT = "listen.port";
-	/** Context path of every endpoint of the listener (D-36). */
+	/** Context path of every endpoint of the listener. */
 	public static final String LISTEN_CONTEXT = "listen.context";
-	/** Largest body accepted by the listener, in MB (default 64, D-104). */
+	/** Largest body accepted by the listener, in MB (default 64). */
 	public static final String LISTEN_MAX_BODY_MB = "listen.maxBodyMb";
 	/** TLS protocols of the listener. */
 	public static final String LISTEN_PROTOCOLS = "listen.protocols";
-	/** URL through which the external systems reach the listener of this backend (TMF hub callbacks, D-114). */
+	/** URL through which the external systems reach the listener of this backend (TMF hub callbacks). */
 	public static final String LISTEN_PUBLIC_URL = "listen.publicUrl";
 	/** Server key store of the listener. */
 	public static final String SSL_KEYSTORE = "ssl.keystore";
@@ -380,7 +380,7 @@ public final class PontisConfig
 	}
 
 	/**
-	 * Tell whether the node is paired with an instance (D-65).
+	 * Tell whether the node is paired with an instance.
 	 *
 	 * @return <code>true</code> when <code>sn.instanceUrl</code> is set
 	 */
@@ -435,7 +435,7 @@ public final class PontisConfig
 	{
 		List<String> problems = new ArrayList<>();
 
-		// sn.instanceUrl is written by the pairing (D-65): a node without it is not paired yet and only accepts a pairing
+		// sn.instanceUrl is written by the pairing: a node without it is not paired yet and only accepts a pairing
 		String url = get(SN_INSTANCE_URL);
 		if (url != null && !url.startsWith("https://")) problems.add(SN_INSTANCE_URL + " must start with https://");
 		if (get(PLATFORM_SCOPE) != null && !get(PLATFORM_SCOPE).matches("[a-z][a-z0-9_]{0,39}")) problems.add(PLATFORM_SCOPE + " not valid: " + get(PLATFORM_SCOPE));

@@ -44,7 +44,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests of the clients, tokens and inbound authentication of the node (D-102).
+ * Tests of the clients, tokens and inbound authentication of the node.
  */
 class AuthTest
 {

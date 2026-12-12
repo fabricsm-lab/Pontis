@@ -57,7 +57,7 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
- * Pairing of the backend with one ServiceNow instance (D-65, <code>API.md</code> 1.6 and 2.1):
+ * Pairing of the backend with one ServiceNow instance (<code>API.md</code> 1.6 and 2.1):
  * <ol>
  * 	<li>the backend administrator generates a one-time code bound to the instance URL ({@link #generateCode}, command
  * 	<code>acn:pairing-code</code>): valid {@value #CODE_MINUTES} minutes, single use, kept only in memory;</li>
@@ -67,7 +67,7 @@ import java.util.regex.Pattern;
  * 	<li>the node calls back the instance URL it was bound to, <code>POST /api/acn_cif/v1/pairing/confirm</code>, with
  * 	the proof <code>HMAC-SHA256(code, pairingId|nonce|nodeId)</code> and the credentials CIF will use towards the node;
  * 	the answer carries the identity of the instance and the integration user of the node;</li>
- * 	<li>the credentials go into the local store (D-69), the instance URL, its <code>instance_id</code> and the user
+ * 	<li>the credentials go into the local store, the instance URL, its <code>instance_id</code> and the user
  * 	names into <code>etc/com.acn.pontis.cfg</code>, the client certificate of the instance into the keystore
  * 	directory.</li>
  * </ol>

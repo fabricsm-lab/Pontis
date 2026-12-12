@@ -46,7 +46,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
- * Streaming API subscriptions of the salesforce connector (D-128): Change Data Capture (<code>/data/...</code>) and
+ * Streaming API subscriptions of the salesforce connector: Change Data Capture (<code>/data/...</code>) and
  * Platform Events (<code>/event/...</code>) read with CometD (Bayeux long polling) on the transport of the http
  * connector, without a CometD or gRPC library. An inbound message with <code>sf.operation = stream</code>,
  * <code>poll.interval</code> and the channel in <code>poll.path</code> has one subscriber: a thread that keeps the

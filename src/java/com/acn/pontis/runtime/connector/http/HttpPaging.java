@@ -33,7 +33,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Paging of a GetEntryList message (D-76, D-99): offset, cursor or next link, JSON pages only. The pages are read one
+ * Paging of a GetEntryList message: offset, cursor or next link, JSON pages only. The pages are read one
  * after the other and merged into one answer, the first page with the whole items array, on which the IN
  * transformations run once. More than <code>paging.maxPages</code> pages is FAILED CIF-413 (not retried).
  */

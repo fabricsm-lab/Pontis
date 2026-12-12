@@ -1,21 +1,25 @@
 # CIF 1.0 – Data model of the scoped application `acn_cif`
 
-Specification of the CIF skeleton, built from the LLD v0.5, chapter 2.4 (tables, fields, roles) and the
-ERD (`doc/resources/diagrams/erd.mmd`). It is implemented by the CIF developers in ServiceNow Studio, in the
-application `acn_cif`, and delivered as update sets in `` (D-24), in this order:
-`CIF_1.0_01_Data_model`, `CIF_1.0_02_Roles_and_ACL`, `CIF_1.0_03_Navigation`. Before starting a step, select or
-create its update set in the application scope, so that the changes do not land in the "Default" update set.
+Specification of the CIF skeleton, built from the LLD v0.5, chapter 2.4 (tables, fields, roles)
+and the ERD (`doc/resources/diagrams/erd.mmd`). It is implemented by the CIF developers in
+ServiceNow Studio, in the application `acn_cif`, and delivered as update sets in ``, in
+this order: `CIF_1.0_01_Data_model`, `CIF_1.0_02_Roles_and_ACL`, `CIF_1.0_03_Navigation`.
+Before starting a step, select or create its update set in the application scope, so that the
+changes do not land in the "Default" update set.
 
-Application: **Common Integration Framework**, scope `acn_cif`, sys_id `abe5473a360a43b9be81d6b13750cc7e` (D-24).
+Application: **Common Integration Framework**, scope `acn_cif`, sys_id
+`abe5473a360a43b9be81d6b13750cc7e`.
 
 Conventions
 - Tables are in the scope `acn_cif`, extend no other table and have no number prefix.
-- Columns carry no `u_` prefix (scoped tables). Choice values are lowercase codes; the labels are in the tables below.
-- `Str(n)` = String with max length n; `Ref → t` = Reference to table t; `Bool` = True/False; `Int` = Integer;
-  `DT` = Date/Time; `Tbl` = Table Name; `Doc` = Document ID; `Cond` = Conditions; `FList` = Field List;
-  `Choice` = String choice field (dropdown with --None-- only where marked "optional").
+- Columns carry no `u_` prefix (scoped tables). Choice values are lowercase codes; the labels
+  are in the tables below.
+- `Str(n)` = String with max length n; `Ref → t` = Reference to table t; `Bool` = True/False;
+  `Int` = Integer; `DT` = Date/Time; `Tbl` = Table Name; `Doc` = Document ID; `Cond` =
+  Conditions; `FList` = Field List; `Choice` = String choice field (dropdown with --None-- only
+  where marked "optional").
 - **M** = mandatory, **U** = unique, **D** = display field of the table, **A** = table audited.
-- Deviations from the LLD v0.5 are marked with the decision that introduced them (D-25 … D-69).
+- Deviations from the LLD v0.5 are marked "not in the LLD".
 
 ---
 
@@ -25,36 +29,37 @@ Conventions
 
 | Column | Label | Type | Flags | Notes |
 |---|---|---|---|---|
-| interface_id | Interface ID | Str(40) | M U D | technical code, e.g. `pipeline`: lowercase letters, digits and underscore, starting with a letter, no spaces or other special characters (`^[a-z][a-z0-9_]{1,39}$`); unique; validated on save (Business Rule, message to the user), read-only once the profile has been activated; the readable name is `name` (D-54) |
+| interface_id | Interface ID | Str(40) | M U D | technical code, e.g. `pipeline`: lowercase letters, digits and underscore, starting with a letter, no spaces or other special characters (`^[a-z][a-z0-9_]{1,39}$`); unique; validated on save (Business Rule, message to the user), read-only once the profile has been activated; the readable name is `name` |
 | name | Name | Str(100) | M | |
 | description | Description | Str(1000) | | |
 | status | Status | Choice | M | `active` Active, `inactive` Inactive; default `inactive` |
-| target_tables | Target tables | Str(1000) | | comma separated table names (e.g. `sc_req_item,incident`), D-27 |
+| target_tables | Target tables | Str(1000) | | comma separated table names (e.g. `sc_req_item,incident`) |
 | correlation_field | Correlation field | Str(80) | | default `correlation_id` |
 | configuration_profile | Configuration profile | Choice | M | `production` Production, `preproduction` Pre-Production, `test` Test, `development` Development, `simulator` Simulator; default `development` |
-| agent | Agent | Ref → acn_cif_agent | M | Pontis backend of the profile, e.g. `karaf.dc1`: ECC agent, sync / management calls, configuration load (D-26, D-39); reference qualifier `active=true` |
+| agent | Agent | Ref → acn_cif_agent | M | Pontis backend of the profile, e.g. `karaf.dc1`: ECC agent, sync / management calls, configuration load; reference qualifier `active=true` |
 | channel_override | Channel override | Choice (optional) | | empty = by execution type, `ecc` ECC only, `rest` REST only |
 | transport | Transport | Choice | M | `activemq` ActiveMQ, `kafka` Kafka; default `activemq` |
-| paused | Paused (maintenance) | Bool | | default false; new messages stay queued (D-55) |
-| security_level | Security level | Choice | M | `standard` Standard, `high` High; default `standard`; High: the secrets of the profile are set only on the backend (`acn:secret-set`), never from CIF (D-69) |
+| paused | Paused (maintenance) | Bool | | default false; new messages stay queued |
+| security_level | Security level | Choice | M | `standard` Standard, `high` High; default `standard`; High: the secrets of the profile are set only on the backend (`acn:secret-set`), never from CIF |
 | retry_count | Sending retry count | Int | | asynchronous only; default 5 |
 | retry_interval | Sending retry interval (s) | Int | | first redelivery delay, default 5, geometric ratio 4 |
 | send_timeout | Sending timeout (ms) | Int | | timeout of the external call; synchronous messages use the lower of this and the message timeout |
-| max_in_flight | Max in flight | Int | | optional limit of messages claimed for the profile (D-49); empty = backend limit |
-| rate_limit | Rate limit | Int | | optional maximum calls per second to the external system; 429 Retry-After honoured (D-76) |
-| attachment_max_size | Attachment max size (MB) | Int | | default 10; larger files are refused with CIF-413 (D-67) |
-| attachment_types | Attachment types | Str(1000) | | comma separated extensions allowed, e.g. `pdf,txt,csv,xml,json,png,jpg,docx,xlsx`; empty = no file transfer (D-67) |
+| max_in_flight | Max in flight | Int | | optional limit of messages claimed for the profile; empty = backend limit |
+| rate_limit | Rate limit | Int | | optional maximum calls per second to the external system; 429 Retry-After honoured |
+| attachment_max_size | Attachment max size (MB) | Int | | default 10; larger files are refused with CIF-413 |
+| attachment_types | Attachment types | Str(1000) | | comma separated extensions allowed, e.g. `pdf,txt,csv,xml,json,png,jpg,docx,xlsx`; empty = no file transfer |
 | owner_group | Owner group | Ref → sys_user_group | | |
 | error_group | Error group | Ref → sys_user_group | | |
 | version | Version | Int | | default 1; read-only on the form |
 
-### 1.2 `acn_cif_parameter` – Connector Parameter (A) (D-66, D-69)
+### 1.2 `acn_cif_parameter` – Connector Parameter (A)
 
-One record per setting of the connector instance of a profile (1.13). The settings available, their type and
-validation come from the connector catalog published by Pontis (1.11, 1.12); the form of the connector instance shows
-one field per property of level `instance`. Secrets are **never stored in ServiceNow** (D-69): for a property of type
-`secret` the value is the generated reference of the local secret, and the secret itself is entered in the
-non-persisted dialog "Set secret", which sends it at once to the backend (`/pontis/cif/v1/secrets`).
+One record per setting of the connector instance of a profile (1.13). The settings available,
+their type and validation come from the connector catalog published by Pontis (1.11, 1.12); the
+form of the connector instance shows one field per property of level `instance`. Secrets are
+**never stored in ServiceNow**: for a property of type `secret` the value is the
+generated reference of the local secret, and the secret itself is entered in the non-persisted
+dialog "Set secret", which sends it at once to the backend (`/pontis/cif/v1/secrets`).
 
 | Column | Label | Type | Flags | Notes |
 |---|---|---|---|---|
@@ -74,27 +79,27 @@ non-persisted dialog "Set secret", which sends it at once to the backend (`/pont
 |---|---|---|---|---|
 | profile | Profile | Ref → acn_cif_profile | M | |
 | message_id | Message ID | Str(40) | M D | e.g. `CREATE_VM`; unique per profile |
-| message_type | Message type | Choice | M | `CreateEntry`, `UpdateEntry`, `GetEntry`, `GetEntryList`, `DeleteEntry` (value = label; DeleteEntry D-116) |
+| message_type | Message type | Choice | M | `CreateEntry`, `UpdateEntry`, `GetEntry`, `GetEntryList`, `DeleteEntry` (value = label) |
 | execution_type | Execution type | Choice | M | `async` Asynchronous, `sync` Synchronous |
 | direction | Direction | Choice | M | `outbound` Outbound, `inbound` Inbound |
 | target_table | Target table | Tbl | M | |
 | operation | Operation | Choice (optional) | | inbound only: `create` Create, `update` Update, `upsert` Upsert |
-| route | Route | Str(100) | | dedicated route ID for L2 interfaces (D-27) |
+| route | Route | Str(100) | | dedicated route ID for L2 interfaces |
 | identification_rule | Identification rule | Str(1000) | | inbound only: XPath |
-| dedup_rule | Deduplication rule | Str(1000) | | inbound only, optional: XPath of a unique event id (e.g. eventId) (D-59) |
-| ordering_rule | Ordering rule | Str(1000) | | inbound only, optional: XPath of the event time; older events for the same target record are discarded (D-59) |
-| hub_event_type | Hub event type | Str(255) | | inbound only, TMF: event type subscribed through the hub of the profile, copied from the template (D-113) |
-| ack_status | Acknowledgement status | Int | | inbound async only: HTTP status returned to the caller, default 202 (e.g. 201 for TMF) (D-59) |
+| dedup_rule | Deduplication rule | Str(1000) | | inbound only, optional: XPath of a unique event id (e.g. eventId) |
+| ordering_rule | Ordering rule | Str(1000) | | inbound only, optional: XPath of the event time; older events for the same target record are discarded |
+| hub_event_type | Hub event type | Str(255) | | inbound only, TMF: event type subscribed through the hub of the profile, copied from the template |
+| ack_status | Acknowledgement status | Int | | inbound async only: HTTP status returned to the caller, default 202 (e.g. 201 for TMF) |
 | write_channel | Write channel | Choice (optional) | | inbound only: `direct` Direct (default), `ire` IRE |
 | order | Order | Int | | default 100 |
 | timeout | Timeout (ms) | Int | | synchronous only; default 8000 |
 | outbound_uri | Outbound URI | Str(1000) | | REST: URI template; SOAP: endpoint, operation, SOAPAction |
-| connector_settings | Connector settings | JSON | | values of the level `message` properties of the connector of the profile (1.12), e.g. SQL statement, file name pattern, mail subject, SOQL query; edited in a form built from the catalog (D-66) |
-| attachments | Attachments | Choice (optional) | | outbound only: `none` None (default), `all` All attachments of the target record, `new` Attachments added since the last successful send (D-67) |
-| simulator_response | Simulator response | Str(65000) | | sample body (JSON or XML) answered to the outbound message when the profile is in simulator mode; IN or FAULT run on it (D-105) |
-| simulator_status | Simulator status | Int | | HTTP status of the sample answer, default 200 (2xx success, 401/403 FAULT, 408/429/502/503/504 retried, others FAULT) (D-105) |
-| simulator_delay | Simulator delay (ms) | Int | | delay before the sample answer, default 0; beyond the timeout of the call → CIF-504 (D-105) |
-| template | Template | Ref → acn_cif_template | | template the message was instantiated from; empty for custom messages (D-60) |
+| connector_settings | Connector settings | JSON | | values of the level `message` properties of the connector of the profile (1.12), e.g. SQL statement, file name pattern, mail subject, SOQL query; edited in a form built from the catalog |
+| attachments | Attachments | Choice (optional) | | outbound only: `none` None (default), `all` All attachments of the target record, `new` Attachments added since the last successful send |
+| simulator_response | Simulator response | Str(65000) | | sample body (JSON or XML) answered to the outbound message when the profile is in simulator mode; IN or FAULT run on it |
+| simulator_status | Simulator status | Int | | HTTP status of the sample answer, default 200 (2xx success, 401/403 FAULT, 408/429/502/503/504 retried, others FAULT) |
+| simulator_delay | Simulator delay (ms) | Int | | delay before the sample answer, default 0; beyond the timeout of the call → CIF-504 |
+| template | Template | Ref → acn_cif_template | | template the message was instantiated from; empty for custom messages |
 | template_version | Template version | Str(20) | | version of the template at instantiation; a newer template version is shown as update available, never applied automatically |
 | status | Status | Choice | M | `active` Active, `inactive` Inactive; default `inactive` |
 
@@ -102,11 +107,11 @@ non-persisted dialog "Set secret", which sends it at once to the backend (`/pont
 
 | Column | Label | Type | Flags | Notes |
 |---|---|---|---|---|
-| connector_instance | Connector instance | Ref → acn_cif_connector_instance | | header of the connection, sent with every message of the profile (D-66) |
+| connector_instance | Connector instance | Ref → acn_cif_connector_instance | | header of the connection, sent with every message of the profile |
 | message | Message | Ref → acn_cif_message | | header of one message, added to or overriding the connection headers; exactly one of `connector_instance` and `message` is set |
 | name | Name | Str(100) | M D | `Authorization` is rejected (non-negotiable rule 8; enforced later by a business rule) |
 | value_type | Value type | Choice | M | `static` Static, `attribute` Attribute, `parameter` Parameter, `secret` Secret, `generator` Generator |
-| value | Value | Str(1000) | | static value, attribute name, property name, name of a `secret` property of the connector instance (the secret is resolved on the backend, D-69) or generator (`correlationId`, `timestamp`, `uuid`) |
+| value | Value | Str(1000) | | static value, attribute name, property name, name of a `secret` property of the connector instance (the secret is resolved on the backend) or generator (`correlationId`, `timestamp`, `uuid`) |
 | active | Active | Bool | | default true |
 
 ### 1.5 `acn_cif_attribute` – Message Attribute (A)
@@ -159,15 +164,16 @@ non-persisted dialog "Set secret", which sends it at once to the backend (`/pont
 | source | Source | Script (Plain) | M | XSLT or JSONata text, up to 65000 characters |
 | version | Version | Int | | default 1; read-only on the form |
 | active | Active | Bool | | default true |
-| name | Name | Str(100) | D | not in the LLD (D-27): readable label in the lists, e.g. `CREATE_VM OUT` |
+| name | Name | Str(100) | D | not in the LLD: readable label in the lists, e.g. `CREATE_VM OUT` |
 
-### 1.9 `acn_cif_transform_source` – Transform Source (D-28, not in the LLD v0.5)
+### 1.9 `acn_cif_transform_source` – Transform Source (not in the LLD v0.5)
 
-One record per source uploaded for a transformation (XSLT or JSONata), kept for history, comparison and rollback.
-Created by CIF each time the source of a transformation is saved (business rule, later), with `analysis_status =
-pending`; CIF then sends the source and the declared attributes of the message to Pontis, which compiles and
-analyses it and returns the result in the same call (D-28, D-29). `acn_cif_transformation` keeps the current source
-and version, the ones loaded by Pontis.
+One record per source uploaded for a transformation (XSLT or JSONata), kept for history,
+comparison and rollback. Created by CIF each time the source of a transformation is saved
+(business rule, later), with `analysis_status = pending`; CIF then sends the source and the
+declared attributes of the message to Pontis, which compiles and analyses it and returns the
+result in the same call. `acn_cif_transformation` keeps the current source and
+version, the ones loaded by Pontis.
 
 | Column | Label | Type | Flags | Notes |
 |---|---|---|---|---|
@@ -181,11 +187,12 @@ and version, the ones loaded by Pontis.
 | analyzed_by | Analyzed by | Str(100) | | Pontis node that answered |
 | warning_accepted | Warning accepted | Bool | | set by the admin to allow the activation of the message with a `warning` analysis |
 
-### 1.10 `acn_cif_template` – Integration Template (A) (D-60)
+### 1.10 `acn_cif_template` – Integration Template (A)
 
-One record per **message template**: a ready-made message (resource operation or event) that an administrator
-instantiates (clones) into an existing profile. No profile-level templates and no packages. The created message is
-an independent copy that keeps a link to the template and its version.
+One record per **message template**: a ready-made message (resource operation or event) that an
+administrator instantiates (clones) into an existing profile. No profile-level templates and no
+packages. The created message is an independent copy that keeps a link to the template and its
+version.
 
 | Column | Label | Type | Flags | Notes |
 |---|---|---|---|---|
@@ -205,11 +212,12 @@ an independent copy that keeps a link to the template and its version.
 | description | Description | Str(4000) | | purpose, coverage, notes for the integrator |
 | status | Status | Choice | M | `active` Active, `deprecated` Deprecated |
 
-### 1.11 `acn_cif_connector` – Connector (D-66, not in the LLD v0.5)
+### 1.11 `acn_cif_connector` – Connector (not in the LLD v0.5)
 
-Catalog of the connector types, **written by Pontis** (CIF REST API `catalog`, at start-up and after a connector
-feature is installed); read-only for the CIF users. Connector features are deployed only locally on the node
-(`feature:install pontis-<name>`); CIF instantiates only the connectors the node has published (D-71).
+Catalog of the connector types, **written by Pontis** (CIF REST API `catalog`, at start-up and
+after a connector feature is installed); read-only for the CIF users. Connector features are
+deployed only locally on the node (`feature:install pontis-<name>`); CIF instantiates only the
+connectors the node has published.
 
 | Column | Label | Type | Flags | Notes |
 |---|---|---|---|---|
@@ -222,9 +230,10 @@ feature is installed); read-only for the CIF users. Connector features are deplo
 | description | Description | Str(1000) | | |
 | status | Status | Choice | M | `available` Available, `deprecated` Deprecated |
 
-### 1.12 `acn_cif_connector_property` – Connector Property (D-66, not in the LLD v0.5)
+### 1.12 `acn_cif_connector_property` – Connector Property (not in the LLD v0.5)
 
-Description of each setting of a connector, written by Pontis with the catalog; the CIF forms are built from it.
+Description of each setting of a connector, written by Pontis with the catalog; the CIF forms
+are built from it.
 
 | Column | Label | Type | Flags | Notes |
 |---|---|---|---|---|
@@ -243,12 +252,13 @@ Description of each setting of a connector, written by Pontis with the catalog; 
 | order | Order | Int | | |
 | description | Description | Str(1000) | | |
 
-### 1.13 `acn_cif_connector_instance` – Connector Instance (D-66, not in the LLD v0.5)
+### 1.13 `acn_cif_connector_instance` – Connector Instance (not in the LLD v0.5)
 
-The connection of a profile to its external system: one concrete configuration of a connector, e.g. ssh on host X,
-port Y, user Z. Exactly one per profile, never shared. For inbound connectors it is also the source of the messages
-of the profile (HTTP `/pontis/receive/{interfaceId}`, IMAP mailbox, SFTP directory, Kafka / JMS consumer,
-Salesforce change events); the identification rule of the messages picks the message inside the profile.
+The connection of a profile to its external system: one concrete configuration of a connector,
+e.g. ssh on host X, port Y, user Z. Exactly one per profile, never shared. For inbound
+connectors it is also the source of the messages of the profile (HTTP
+`/pontis/receive/{interfaceId}`, IMAP mailbox, SFTP directory, Kafka / JMS consumer, Salesforce
+change events); the identification rule of the messages picks the message inside the profile.
 
 | Column | Label | Type | Flags | Notes |
 |---|---|---|---|---|
@@ -256,9 +266,9 @@ Salesforce change events); the identification rule of the messages picks the mes
 | name | Name | Str(100) | M D | e.g. `Jira production` |
 | connector | Connector | Ref → acn_cif_connector | M | reference qualifier: connectors installed on the agent of the profile |
 | direction | Direction | Choice | M | `outbound` Outbound, `inbound` Inbound, `both` Both; inbound only on connectors with `directions = both` |
-| trust_certificate | Trust certificate | Ref → sys_certificate | | PEM read by Pontis with the configuration (`trust_certificate.pem_certificate`, D-98); empty: trust store of the JVM |
-| client_cert_alias | Client certificate alias | Str(100) | | outbound mutual TLS only; entry of the backend keystore `etc/keystores/<interface_id>.p12`, password `karaf:<interface_id>.keystore.password` (D-98) |
-| hub_subscription | Hub subscription | Str(255) | | TMF only, written by Pontis: id of the subscription at the hub of the external system (D-113) |
+| trust_certificate | Trust certificate | Ref → sys_certificate | | PEM read by Pontis with the configuration (`trust_certificate.pem_certificate`); empty: trust store of the JVM |
+| client_cert_alias | Client certificate alias | Str(100) | | outbound mutual TLS only; entry of the backend keystore `etc/keystores/<interface_id>.p12`, password `karaf:<interface_id>.keystore.password` |
+| hub_subscription | Hub subscription | Str(255) | | TMF only, written by Pontis: id of the subscription at the hub of the external system |
 | settings_version | Settings version | Int | | incremented at each change of a parameter or connection header |
 | apply_state | Apply state | Choice | | summary of the backend scope settings: `applied` Applied, `pending` Pending, `error` Error, `drift` Drift |
 | description | Description | Str(1000) | | |
@@ -271,7 +281,7 @@ Salesforce change events); the identification rule of the messages picks the mes
 
 | Column | Label | Type | Flags | Notes |
 |---|---|---|---|---|
-| correlation_id | Correlation ID | Str(40) | M U D | `CIF-yyyy-nnnnnnn`, generated by CIF (later, with the dispatcher); `PNT-yyyy-xxxxxxxxxxxx` (12 base32 characters, random) generated by Pontis for an inbound message (D-103) |
+| correlation_id | Correlation ID | Str(40) | M U D | `CIF-yyyy-nnnnnnn`, generated by CIF (later, with the dispatcher); `PNT-yyyy-xxxxxxxxxxxx` (12 base32 characters, random) generated by Pontis for an inbound message |
 | profile | Profile | Ref → acn_cif_profile | M | |
 | message | Message | Ref → acn_cif_message | M | |
 | direction | Direction | Choice | M | `outbound`, `inbound` |
@@ -292,9 +302,9 @@ Salesforce change events); the identification rule of the messages picks the mes
 | accepted_at | Accepted at | DT | | |
 | completed_at | Completed at | DT | | |
 | duration_ms | Duration (ms) | Int | | |
-| chain_depth | Chain depth | Int | | default 0; parent depth + 1 when triggered while CIF applies another transaction; above `acn_cif.chain.maxDepth` (default 5) the message is not sent (D-68) |
-| parent_transaction | Parent transaction | Ref → acn_cif_transaction | | transaction whose response or inbound triggered this one (D-68) |
-| attachments | Attachments | Str(4000) | | JSON list of the files transferred: name, size, SHA-256, attachment sys_id; never the content (D-67) |
+| chain_depth | Chain depth | Int | | default 0; parent depth + 1 when triggered while CIF applies another transaction; above `acn_cif.chain.maxDepth` (default 5) the message is not sent |
+| parent_transaction | Parent transaction | Ref → acn_cif_transaction | | transaction whose response or inbound triggered this one |
+| attachments | Attachments | Str(4000) | | JSON list of the files transferred: name, size, SHA-256, attachment sys_id; never the content |
 
 ### 2.2 `acn_cif_error_log` – Error Log
 
@@ -307,15 +317,18 @@ Salesforce change events); the identification rule of the messages picks the mes
 | message | Message | Str(1000) | M | |
 | detail | Detail | Str(65000) | | masked attributes replaced |
 | node | Node | Str(100) | | Pontis node |
-| created | Created | DT | | time reported by the source (D-27); `sys_created_on` remains the time of the record |
+| created | Created | DT | | time reported by the source; `sys_created_on` remains the time of the record |
 
-### 2.3 `acn_cif_agent` – Agent (D-26)
+### 2.3 `acn_cif_agent` – Agent
 
-Pontis backend (D-39): one Pontis node in release 1 (D-70; clustering in the next release), in its network zone, polling the ECC Queue under its
-agent name. Created by the pairing (D-65): the backend administrator generates a one-time code bound to the instance
-URL (`acn:pairing-code`), the CIF backend administrator enters the endpoint URL and the code, Pontis verifies the
-instance with a call back to it, and the credentials and certificates are exchanged in both directions. The CIF dispatcher takes the endpoint, the authentication profile
-and the mutual TLS protocol profile of the synchronous and management calls from the agent of the profile.
+Pontis backend: one Pontis node in release 1 (clustering in the next release), in
+its network zone, polling the ECC Queue under its agent name. Created by the pairing:
+the backend administrator generates a one-time code bound to the instance URL
+(`acn:pairing-code`), the CIF backend administrator enters the endpoint URL and the code,
+Pontis verifies the instance with a call back to it, and the credentials and certificates are
+exchanged in both directions. The CIF dispatcher takes the endpoint, the authentication profile
+and the mutual TLS protocol profile of the synchronous and management calls from the agent of
+the profile.
 
 | Column | Label | Type | Flags | Notes |
 |---|---|---|---|---|
@@ -326,19 +339,20 @@ and the mutual TLS protocol profile of the synchronous and management calls from
 | auth_type | Authentication type | Choice | | `oauth2` OAuth2, `basic` Basic |
 | auth_profile | Authentication profile | Doc | | `oauth_entity_profile` (OAuth2) or `sys_auth_profile_basic` (Basic), passed to `setAuthenticationProfile`; created at pairing |
 | protocol_profile | Protocol profile | Ref → sys_protocol_profile | | mutual TLS profile (client keystore of the instance), passed to `setMutualAuth` |
-| server_certificate | Server certificate | Ref → sys_certificate | | TLS certificate of the backend endpoint, received at pairing and pinned (D-65) |
-| integration_user | Integration user | Ref → sys_user | | user created at pairing, with which the backend calls the instance (D-65) |
+| server_certificate | Server certificate | Ref → sys_certificate | | TLS certificate of the backend endpoint, received at pairing and pinned |
+| integration_user | Integration user | Ref → sys_user | | user created at pairing, with which the backend calls the instance |
 | pairing_state | Pairing state | Choice | M | `unpaired` Unpaired, `pending` Pending, `paired` Paired, `revoked` Revoked; default `unpaired`; only paired agents receive calls and configuration |
 | paired_at | Paired at | DT | | |
 | paired_by | Paired by | Ref → sys_user | | |
 | active | Active | Bool | | default false; only active and paired agents can be assigned to profiles and receive calls |
-| status | Status | Choice | | `up` Up, `degraded` Degraded (DLQ growing or errors), `down` Down (no heartbeat for 3 intervals), `incompatible` Incompatible (no common contract version, D-74); derived from the node |
+| status | Status | Choice | | `up` Up, `degraded` Degraded (DLQ growing or errors), `down` Down (no heartbeat for 3 intervals), `incompatible` Incompatible (no common contract version); derived from the node |
 
-### 2.4 `acn_cif_agent_node` – Agent Node (D-26, D-31, not in the LLD v0.5)
+### 2.4 `acn_cif_agent_node` – Agent Node (not in the LLD v0.5)
 
-One record per Pontis node of the agent (exactly one in release 1, D-70; kept for the clustering of the next release), written only by the heartbeat of that node (upsert by agent + node_id
-through the CIF Scripted REST API). The heartbeat answer returns the current configuration version; a node with an
-older `config_version` refreshes itself.
+One record per Pontis node of the agent (exactly one in release 1; kept for the
+clustering of the next release), written only by the heartbeat of that node (upsert by agent +
+node_id through the CIF Scripted REST API). The heartbeat answer returns the current
+configuration version; a node with an older `config_version` refreshes itself.
 
 | Column | Label | Type | Flags | Notes |
 |---|---|---|---|---|
@@ -349,7 +363,7 @@ older `config_version` refreshes itself.
 | smeasy_version | SMEasy version | Str(40) | | |
 | karaf_version | Karaf version | Str(40) | | |
 | java_version | Java version | Str(40) | | |
-| contract_versions | Contract versions | Str(40) | | CIF ↔ Pontis contract versions supported by the node, e.g. `1.0` (D-74) |
+| contract_versions | Contract versions | Str(40) | | CIF ↔ Pontis contract versions supported by the node, e.g. `1.0` |
 | started_at | Started at | DT | | reported by the node |
 | last_heartbeat | Last heartbeat | DT | | **set by CIF on reception** (instance clock), never by the node |
 | heartbeat_interval | Heartbeat interval | Int | | seconds; the node is `down` after 3 missed intervals |
@@ -360,10 +374,10 @@ older `config_version` refreshes itself.
 | last_error | Last error | Str(4000) | | last technical error |
 | status | Status | Choice | | `up` Up, `degraded` Degraded (reported by the node); `down` Down (set by CIF: no heartbeat for 3 intervals) |
 
-### 2.5 `acn_cif_node_profile` – Node Profile (D-31, not in the LLD v0.5)
+### 2.5 `acn_cif_node_profile` – Node Profile (not in the LLD v0.5)
 
-One record per node and profile, written by the heartbeat of the node in the same transaction as 2.4 (upsert by
-node + profile). No traffic statistics: they come from the transaction log.
+One record per node and profile, written by the heartbeat of the node in the same transaction
+as 2.4 (upsert by node + profile). No traffic statistics: they come from the transaction log.
 
 | Column | Label | Type | Flags | Notes |
 |---|---|---|---|---|
@@ -371,15 +385,15 @@ node + profile). No traffic statistics: they come from the transaction log.
 | profile | Profile | Ref → acn_cif_profile | M D | |
 | state | State | Choice | | `active` Active, `paused` Paused, `secret_missing` Secret missing, `error` Error, `inactive` Inactive |
 | config_version | Configuration version | Str(40) | | version of the profile loaded on the node |
-| settings_version | Settings version | Int | | version of the connector instance settings applied on the node (D-66) |
+| settings_version | Settings version | Int | | version of the connector instance settings applied on the node |
 | settings_error | Settings error | Str(1000) | | why a backend scope setting could not be applied |
 | missing_secrets | Missing secrets | Str(4000) | | comma separated references that do not resolve on the node (e.g. `karaf:pipeline.outbound.password`); never values |
-| queue_depth | Queue depth | Int | | messages in `cif.<PROFILE>` on the node (D-70) |
+| queue_depth | Queue depth | Int | | messages in `cif.<PROFILE>` on the node |
 | dlq_count | DLQ count | Int | | messages in `cif.<PROFILE>.DLQ` on the node |
 | last_success | Last success | DT | | last successful external call |
 | last_failure | Last failure | DT | | last failed external call |
 
-### 2.6 Retention (D-75)
+### 2.6 Retention
 
 Platform Table Cleaner (`sys_auto_flush`) and a scheduled job, values in system properties:
 
@@ -389,7 +403,7 @@ Platform Table Cleaner (`sys_auto_flush`) and a scheduled job, values in system 
 | `acn_cif.retention.transactionDays` | 180 | transactions deleted (with their error log entries) |
 | `acn_cif.retention.errorLogDays` | 90 | error log entries outside a transaction deleted |
 | `acn_cif.retention.transformSourceVersions` | 20 | versions kept per transformation (older non-current ones deleted) |
-| `acn_cif.chain.maxDepth` | 5 | maximum chain depth (D-68) |
+| `acn_cif.chain.maxDepth` | 5 | maximum chain depth |
 
 Nodes without heartbeat are marked `down` and deleted manually.
 
@@ -426,7 +440,7 @@ Nodes without heartbeat are marked `down` and deleted manually.
 | `acn_cif.viewer` | – | read-only access to configuration and logs |
 | `acn_cif.operator` | `acn_cif.viewer` | transactions and error logs, replay, retry, pause of a profile, agent status |
 | `acn_cif.admin` | `acn_cif.operator` | full configuration, activation of triggers, configuration refresh |
-| `acn_cif.backend_admin` | `acn_cif.viewer` | pairing and revocation of backends, connector features of a backend (D-65); not contained in `acn_cif.admin` |
+| `acn_cif.backend_admin` | `acn_cif.viewer` | pairing and revocation of backends, connector features of a backend; not contained in `acn_cif.admin` |
 | `acn_cif.integration` | – | integration user of Pontis (with `mid_server`): CIF Scripted REST API, `acn_cif_agent`; no UI login |
 
 ACLs (table level `*` and record operations):
@@ -443,9 +457,10 @@ ACLs (table level `*` and record operations):
 | `acn_cif_node_profile` | viewer, integration | create / write: integration; delete: admin |
 | field `paused` of the profile | viewer | write: operator |
 
-No secret value is stored in ServiceNow (D-69). The "Set secret" dialog (role admin, profiles with security level
-Standard) is not bound to a column: it sends the value at once over TLS / mTLS to the backend, through an outbound
-call whose logging is forced to minimal; the value never appears in transactions, error logs or audit.
+No secret value is stored in ServiceNow. The "Set secret" dialog (role admin, profiles
+with security level Standard) is not bound to a column: it sends the value at once over TLS /
+mTLS to the backend, through an outbound call whose logging is forced to minimal; the value
+never appears in transactions, error logs or audit.
 
 ---
 
@@ -468,15 +483,11 @@ call whose logging is forced to minimal; the value never appears in transactions
 | Operations › Node Profiles | acn_cif_node_profile | viewer |
 | Operations › ECC Queue (CIF) | ecc_queue, `topicINCIF,CIF_IN` | operator |
 
-Related lists: Profile → Connector Instance, Messages, Transactions, Error Log; Connector Instance → Parameters, Headers;
-Connector → Connector Properties;
-Message → Attributes, Headers, Trigger Rules, Mapping, Transformations, Transactions;
-Transformation → Transform Sources;
-Transaction → Error Log; Agent → Agent Nodes, Interface Profiles; Agent Node → Node Profiles; Profile → Node Profiles. Forms and lists: platform defaults with the columns above, in this order.
+Related lists: Profile → Connector Instance, Messages, Transactions, Error Log; Connector
+Instance → Parameters, Headers; Connector → Connector Properties; Message → Attributes,
+Headers, Trigger Rules, Mapping, Transformations, Transactions; Transformation → Transform
+Sources; Transaction → Error Log; Agent → Agent Nodes, Interface Profiles; Agent Node → Node
+Profiles; Profile → Node Profiles. Forms and lists: platform defaults with the columns above,
+in this order.
 
 ---
-
-## 6. Decisions on the open points
-
-All points raised on this specification are settled: D-25 (secrets, amended by D-69), D-26 (agents and nodes), D-27 (details), D-28 (transform sources), D-31 (heartbeat: node fields, `acn_cif_node_profile`), D-38 (queue scope), D-39 (several backends), D-54 (interface_id), D-55 (paused), D-59 (inbound dedup / ordering / acknowledgement), D-60 (integration templates at message level), D-40 (move of a profile), D-65 (pairing), D-66 (connector catalog and instances), D-67 (files), D-68 (chain depth), D-69 (secrets only on the backend), D-70 (one node per backend), D-71 … D-77 (local connector deployment, feature names, embedded broker, contract version, retention, common connector functions, availability and backup).
-The specification can be implemented.

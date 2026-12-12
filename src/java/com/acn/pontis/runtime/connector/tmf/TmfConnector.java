@@ -38,7 +38,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Built-in <code>tmf</code> connector (D-81, D-82): the TMF Open API conventions on top of the transport of the
+ * Built-in <code>tmf</code> connector: the TMF Open API conventions on top of the transport of the
  * <code>http</code> connector (authentication, TLS, client certificate, proxy, OAuth2 tokens).
  * <ul>
  * <li>Paths: <code>{base}/{resource}</code> and <code>{base}/{resource}/{id}</code>; the base URL is the

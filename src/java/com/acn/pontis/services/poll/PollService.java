@@ -48,7 +48,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * Polling of the inbound asynchronous messages (<code>tmf-poll</code>, D-117): fallback for the external systems
+ * Polling of the inbound asynchronous messages (<code>tmf-poll</code>): fallback for the external systems
  * without hub or webhook. A message with the setting <code>poll.interval</code> reads, at that interval and through the
  * connector of its profile (<code>http</code> or <code>tmf</code>), the list <code>poll.path</code> with the filter
  * <code>poll.filter</code> (default <code>lastUpdate.gt={since}</code>). Each item, in the order of its

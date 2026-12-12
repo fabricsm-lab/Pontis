@@ -81,7 +81,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Connector <code>ldap</code> (feature <code>pontis-ldap</code>, D-122): LDAP directories and Active Directory, with
+ * Connector <code>ldap</code> (feature <code>pontis-ldap</code>): LDAP directories and Active Directory, with
  * JNDI of the JDK (no library). GetEntry reads one entry, GetEntryList searches, CreateEntry adds an entry, UpdateEntry
  * modifies it (replace, add, remove values: group membership, account flags, password), DeleteEntry deletes it. Values
  * of the request reach a DN escaped as an RDN value (RFC 4514) and a filter escaped as a filter value (RFC 4515): a

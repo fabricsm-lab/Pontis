@@ -43,7 +43,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * Persistent local store of the deduplication and ordering rules of the inbound messages (D-59, D-103), under
+ * Persistent local store of the deduplication and ordering rules of the inbound messages, under
  * <code>data/pontis/inbound</code>: one JSON file per key (file name = SHA-256 of the key, atomic write), kept
  * <code>inbound.retention</code> after its last change.
  * <ul>

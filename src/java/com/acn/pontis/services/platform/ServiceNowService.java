@@ -41,7 +41,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Boundary of Pontis towards the ServiceNow instance, over SMEasy (D-30): the Table API (configuration load, error
+ * Boundary of Pontis towards the ServiceNow instance, over SMEasy: the Table API (configuration load, error
  * log, ECC input records) and the calls of the CIF REST API, which {@link PlatformClient} builds. Every call goes through
  * the SMEasy transport of one {@link HttpConnector}: authentication (Basic or OAuth2, token cache), TLS, proxy,
  * retries of idempotent calls.
@@ -204,7 +204,7 @@ public final class ServiceNowService implements AutoCloseable
 	}
 
 	/**
-	 * Download the content of an attachment (Attachment API, D-67).
+	 * Download the content of an attachment (Attachment API).
 	 *
 	 * @param sysId sys_id of the attachment
 	 * @return content
@@ -217,7 +217,7 @@ public final class ServiceNowService implements AutoCloseable
 	}
 
 	/**
-	 * Insert a record through the Table API (ECC input records of the inbound messages, D-13).
+	 * Insert a record through the Table API (ECC input records of the inbound messages).
 	 *
 	 * @param table   full table name
 	 * @param fields  field values, written as they are
@@ -283,7 +283,7 @@ public final class ServiceNowService implements AutoCloseable
 	}
 
 	/**
-	 * Upload a file to a record (Attachment API, D-67, D-104).
+	 * Upload a file to a record (Attachment API).
 	 *
 	 * @param table       full table name of the record
 	 * @param sysId       record

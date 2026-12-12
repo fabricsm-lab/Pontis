@@ -23,8 +23,8 @@ import java.util.Hashtable;
 
 /**
  * Activator of the bundle <code>com.acn.pontis.connector.kafka</code>: registers the <code>kafka</code> connector
- * (D-126) and the Kafka transport of the profile queues, a {@link ProfileTransport} with
- * <code>pontis.transport=kafka</code> (D-127); when the bundle stops, the transport readers stop and the Kafka clients
+ * and the Kafka transport of the profile queues, a {@link ProfileTransport} with
+ * <code>pontis.transport=kafka</code>; when the bundle stops, the transport readers stop and the Kafka clients
  * are closed.
  */
 public class Activator implements BundleActivator

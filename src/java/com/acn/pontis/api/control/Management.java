@@ -55,7 +55,7 @@ import java.util.function.Supplier;
  * 	<li><code>GET /cif/v1/health</code> (2.2), <code>POST /refresh-config</code> (2.3), <code>POST /cif/v1/analyze</code>
  * 	(2.4) and <code>POST /cif/v1/tokens/revoke</code> (2.9): calls of CIF, checked by {@link #authenticate}.</li>
  * </ul>
- * Every answer is JSON with <code>X-CIF-Contract</code>; an error is the body of D-50, never a stack trace or a secret.
+ * Every answer is JSON with <code>X-CIF-Contract</code>; an error is the canonical error body, never a stack trace or a secret.
  * Bodies are never logged (the pairing body holds the code).
  */
 public final class Management
@@ -202,7 +202,7 @@ public final class Management
 		}
 
 		/**
-		 * Test the connection of the connector instance of a profile (D-33).
+		 * Test the connection of the connector instance of a profile.
 		 *
 		 * @param profile    profile
 		 * @param healthPath optional health path
@@ -214,7 +214,7 @@ public final class Management
 		}
 
 		/**
-		 * Get the connectors deployed on the node (D-66).
+		 * Get the connectors deployed on the node.
 		 *
 		 * @return descriptors
 		 */
@@ -265,7 +265,7 @@ public final class Management
 
 	/**
 	 * Set the token registry: with <code>sync.auth.type = OAUTH2</code> the calls of CIF carry a bearer token of
-	 * <code>/pontis/auth/token</code> (D-102).
+	 * <code>/pontis/auth/token</code>.
 	 *
 	 * @param tokens token registry
 	 */
@@ -373,7 +373,7 @@ public final class Management
 	 * Check a call of CIF: contract version, paired instance (<code>X-CIF-Instance</code>), client certificate pinned at
 	 * the pairing, then the credentials of <code>sync.auth.type</code>: <code>BASIC</code>, Basic authentication of
 	 * <code>auth.system.user</code> with its password in the local store; <code>OAUTH2</code>, bearer token issued to
-	 * <code>auth.system.user</code> by <code>/pontis/auth/token</code> (scope <code>cif</code>, D-102).
+	 * <code>auth.system.user</code> by <code>/pontis/auth/token</code> (scope <code>cif</code>).
 	 *
 	 * @param request request
 	 * @throws PlatformException CIF-400 (HTTP 426) for the contract, CIF-403 for the instance or the certificate, CIF-401 for

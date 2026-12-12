@@ -27,7 +27,7 @@ import java.util.Arrays;
 /**
  * <code>acn:secret-set &lt;alias&gt;</code>: set the value of an alias of the local secrets store. The value is asked
  * twice without echo, never taken from the command line (it would stay in the shell history); the command is
- * audit-logged without the value. The only way to set a secret of a profile with security level High (D-69).
+ * audit-logged without the value. The only way to set a secret of a profile with security level High.
  */
 @Command(scope = "acn", name = "secret-set", description = "Set a secret of the local store (value asked without echo)")
 @Service

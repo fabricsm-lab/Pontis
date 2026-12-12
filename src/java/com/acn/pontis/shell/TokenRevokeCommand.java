@@ -22,7 +22,7 @@ import org.apache.karaf.shell.api.action.lifecycle.Service;
 import org.apache.karaf.shell.support.ShellUtil;
 
 /**
- * Revoke the tokens of a profile or of a client (D-44, D-102), e.g. <code>acn:token-revoke --profile noc_tt</code>.
+ * Revoke the tokens of a profile or of a client, e.g. <code>acn:token-revoke --profile noc_tt</code>.
  */
 @Command(scope = "acn", name = "token-revoke", description = "Revoke the tokens issued by /pontis/auth/token for a profile or a client")
 @Service

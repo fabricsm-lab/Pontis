@@ -30,7 +30,7 @@ public class PlatformException extends RuntimeException
 	public static final String REASON_CONTRACT = "contract";
 
 	/**
-	 * CIF error codes, with their HTTP status on the synchronous endpoint (D-50) and whether a retry can help.
+	 * CIF error codes, with their HTTP status on the synchronous endpoint and whether a retry can help.
 	 */
 	public enum Code
 	{
@@ -49,7 +49,7 @@ public class PlatformException extends RuntimeException
 		/** Duplicate correlationId already processed: the previous result is returned. */
 		CIF_409("CIF-409", 409, false),
 
-		/** File too large or of a type not allowed for the profile (D-67). */
+		/** File too large or of a type not allowed for the profile. */
 		CIF_413("CIF-413", 413, false),
 
 		/** Secret missing: a <code>karaf:</code> reference does not resolve on the node; retried after acn:secret-set. */
@@ -67,7 +67,7 @@ public class PlatformException extends RuntimeException
 		/** External system timeout. */
 		CIF_504("CIF-504", 504, true),
 
-		/** Chain depth above the limit: loop detected, message not sent (D-68). */
+		/** Chain depth above the limit: loop detected, message not sent. */
 		CIF_508("CIF-508", 508, false);
 
 		private final String code;
@@ -160,7 +160,7 @@ public class PlatformException extends RuntimeException
 	}
 
 	/**
-	 * Create an exception whose retry differs from the default of its code (D-97: an HTTP 500 is CIF-502 retryable,
+	 * Create an exception whose retry differs from the default of its code (an HTTP 500 is CIF-502 retryable,
 	 * another 4xx CIF-502 not retryable), with the delay asked by the external system.
 	 *
 	 * @param code       code

@@ -64,7 +64,7 @@ public final class PlatformClient
 	/**
 	 * Answer of the heartbeat.
 	 *
-	 * @param configVersion current configuration version of the agent in CIF; a node with another one refreshes (D-31)
+	 * @param configVersion current configuration version of the agent in CIF; a node with another one refreshes
 	 * @param agentStatus   status of the agent in CIF
 	 * @param serverTime    time of the instance
 	 */
@@ -77,7 +77,7 @@ public final class PlatformClient
 	 * ECC output record claimed by this node (1.1).
 	 *
 	 * @param sysId     sys_id of the output record
-	 * @param name      name of the record: the message id, e.g. <code>CREATE_VM</code> (D-93)
+	 * @param name      name of the record: the message id, e.g. <code>CREATE_VM</code>
 	 * @param source    correlationId of the message
 	 * @param createdOn creation time
 	 * @param payload   request envelope, JSON text
@@ -110,7 +110,7 @@ public final class PlatformClient
 	}
 
 	/**
-	 * Reprocessing of a message of the dead-letter queue (D-106).
+	 * Reprocessing of a message of the dead-letter queue.
 	 *
 	 * @param attempt     number of the reprocessing (1 for the first)
 	 * @param requestedBy user of the console
@@ -224,7 +224,7 @@ public final class PlatformClient
 	}
 
 	/**
-	 * Close an ECC output record (1.2), with the reprocessing of a message of the dead-letter queue (D-106): CIF then
+	 * Close an ECC output record (1.2), with the reprocessing of a message of the dead-letter queue: CIF then
 	 * accepts a second result for a closed record (new input record, transaction updated).
 	 *
 	 * @param outputSysId   output record
@@ -263,9 +263,9 @@ public final class PlatformClient
 	}
 
 	/**
-	 * Deliver an inbound asynchronous message (D-13, 1.7): ECC input record, agent of the node, topic
+	 * Deliver an inbound asynchronous message (1.7): ECC input record, agent of the node, topic
 	 * <code>ecc.topic.in</code>, name = message, source = correlationId, payload = inbound envelope. With files
-	 * (D-104) the record is inserted with <code>state = processing</code>, the files are uploaded to it and the record is
+	 * the record is inserted with <code>state = processing</code>, the files are uploaded to it and the record is
 	 * set to <code>ready</code> with the envelope listing them (<code>ref</code> = attachment sys_id); a failed upload
 	 * sets the record to <code>error</code>.
 	 *
@@ -330,7 +330,7 @@ public final class PlatformClient
 	}
 
 	/**
-	 * Upload files to a record (D-104).
+	 * Upload files to a record.
 	 *
 	 * @param table         full table name
 	 * @param sysId         record
@@ -357,7 +357,7 @@ public final class PlatformClient
 	 *
 	 * @param envelope inbound envelope, <code>execution = sync</code>
 	 * @return response envelope
-	 * @throws PlatformException the error of CIF (status of D-50), CIF-502 when the answer is not a response envelope
+	 * @throws PlatformException the error of CIF (HTTP status of the CIF error code), CIF-502 when the answer is not a response envelope
 	 */
 	public Envelope sync(Envelope envelope)
 	{

@@ -16,7 +16,7 @@ package com.acn.pontis.api.transport;
 import java.util.Map;
 
 /**
- * Transport of the profile queues other than the broker of the node (D-56, D-127), registered as an OSGi service
+ * Transport of the profile queues other than the broker of the node, registered as an OSGi service
  * with the property {@value #SERVICE_PROPERTY} = its name (e.g. <code>kafka</code>, feature <code>pontis-kafka</code>).
  * <p>
  * A profile with this transport has its new requests on the queue of the transport, read one at a time in their
