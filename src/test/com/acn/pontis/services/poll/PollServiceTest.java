@@ -15,6 +15,8 @@ package com.acn.pontis.services.poll;
 
 import com.acn.pontis.api.connector.ConnectorCall;
 import com.acn.pontis.api.connector.ConnectorException;
+import com.acn.pontis.api.connector.ConnectorDescriptor;
+import com.acn.pontis.api.connector.ConnectorResult;
 import com.acn.pontis.api.connector.PontisConnector;
 import com.acn.pontis.api.model.AgentConfig;
 import com.acn.pontis.runtime.PlatformException;
@@ -64,7 +66,9 @@ class PollServiceTest
 	private final List<String> resources = new CopyOnWriteArrayList<>();
 	private final List<String> queries = new CopyOnWriteArrayList<>();
 	private final List<String> delivered = new CopyOnWriteArrayList<>();
+	private final List<String> outcomes = new CopyOnWriteArrayList<>();
 	private volatile String failOn;
+	private volatile String refuseOn;
 	private volatile boolean broken;
 
 	@BeforeEach
@@ -75,13 +79,36 @@ class PollServiceTest
 		server.start();
 		http = new HttpConnector("1", () -> dir, alias -> null, Clock.systemUTC());
 		TmfConnector tmf = new TmfConnector(http, "1");
-		Map<String, PontisConnector> connectors = Map.of("tmf", tmf, "http", http);
+		// the tmf connector, telling the outcomes of the items
+		PontisConnector recorder = new PontisConnector()
+		{
+			@Override
+			public ConnectorDescriptor descriptor()
+			{
+				return tmf.descriptor();
+			}
+
+			@Override
+			public ConnectorResult execute(ConnectorCall call)
+			{
+				return tmf.execute(call);
+			}
+
+			@Override
+			public void polled(ConnectorCall call, String item, String outcome)
+			{
+				String id = item.substring(item.indexOf("\"id\":\"") + 6, item.indexOf("\"", item.indexOf("\"id\":\"") + 6));
+				outcomes.add(id + ":" + outcome);
+			}
+		};
+		Map<String, PontisConnector> connectors = Map.of("tmf", recorder, "http", http);
 		store = new PollStore(dir.resolve("poll"));
 		store.open();
 		poller = new PollService(connectors::get, PollServiceTest::instanceCall, (interfaceId, messageId, item) ->
 		{
 			String id = item.substring(item.indexOf("\"id\":\"") + 6, item.indexOf("\"", item.indexOf("\"id\":\"") + 6));
 			if (id.equals(failOn)) throw new PlatformException(PlatformException.Code.CIF_503, "instance", "CIF not reachable");
+			if (id.equals(refuseOn)) throw new PlatformException(PlatformException.Code.CIF_400, "payload", "not valid");
 			delivered.add(interfaceId + "." + messageId + ":" + id);
 			return "accepted";
 		}, store, Clock.fixed(Instant.parse(START), ZoneOffset.UTC));
@@ -216,6 +243,27 @@ class PollServiceTest
 		assertEquals(3, poller.poll(KEY));
 		assertEquals(List.of("tmf_tt.TT_CHANGED:b", "tmf_tt.TT_CHANGED:c", "tmf_tt.TT_CHANGED:d"), delivered);
 		assertEquals("2026-12-11T10:03:00Z", store.get(KEY));
+	}
+
+	@Test
+	void connectorLearnsTheOutcomeOfEachItem()
+	{
+		store.put(KEY, START);
+		resources.add(ticket("a", "2026-12-11T10:01:00Z"));
+		resources.add(ticket("b", "2026-12-11T10:02:00Z"));
+		resources.add(ticket("c", "2026-12-11T10:03:00Z"));
+		poller.load(tmf());
+		refuseOn = "b";
+		assertEquals(1, poller.poll(KEY));
+		// refused for good: told, the poll stops there
+		assertEquals(List.of("a:accepted", "b:refused"), outcomes);
+
+		outcomes.clear();
+		refuseOn = null;
+		failOn = "c";
+		poller.poll(KEY);
+		// a transient failure is not told: the item comes again
+		assertEquals(List.of("b:accepted"), outcomes);
 	}
 
 	@Test

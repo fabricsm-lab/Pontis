@@ -27,14 +27,25 @@ Referenced by karaf/features.xml; the versions are those of the build (build.xml
 Camel features.
 SMEasy (core, snow, osgi)       SMEasy Runtime                     LGPL 2.1 (smeasy-<version>.kar)
 Apache Camel 4.18.4 and its     The Apache Software Foundation     Apache License 2.0
-  components (netty-http, http, jackson, xslt-saxon, jsonata, jms, kafka, jdbc, ldap, ssh,
-  ftp/sftp, olingo4, graphql, salesforce, mail)
+  components (netty-http, http, jackson, xslt-saxon, jsonata, jms, jasypt); the connectors
+  use no Camel component
 Saxon-HE (via camel-xslt-saxon) Saxonica                           Mozilla Public License 2.0
 JSONata for Java (via camel-jsonata) Dashjoin                      Apache License 2.0
 Jackson                         FasterXML                          Apache License 2.0
 Apache Artemis 2.57.0           The Apache Software Foundation     Apache License 2.0
 Jasypt 1.9.3 (via camel-jasypt) The Jasypt team                    Apache License 2.0
-Apache Kafka clients            The Apache Software Foundation     Apache License 2.0 (feature pontis-kafka)
+HikariCP 6.3.0                  Brett Wooldridge                   Apache License 2.0 (feature pontis-jdbc)
+Apache MINA SSHD 2.20.1         The Apache Software Foundation     Apache License 2.0 (features pontis-ssh,
+  (sshd-osgi, sshd-sftp; Karaf)                                      pontis-sftp)
+Jakarta Mail API 2.1.5          Eclipse Foundation                 EPL 2.0 or GPL 2.0 with Classpath exception
+Angus Mail 2.0.5                Eclipse Foundation                 EPL 2.0 or GPL 2.0 with Classpath exception
+                                                                   or EDL 1.0 (feature pontis-mail)
+Jakarta Activation API 2.1.4,   Eclipse Foundation                 EDL 1.0 (BSD-3-Clause) (feature pontis-mail)
+  Angus Activation 2.0.2
+Apache Kafka clients 3.9.2      The Apache Software Foundation     Apache License 2.0 (feature pontis-kafka)
+zstd-jni 1.5.6-4                Luben Karavelov                    BSD 2-Clause (feature pontis-kafka)
+snappy-java 1.1.10.5            Xerial                             Apache License 2.0 (feature pontis-kafka)
+lz4-java 1.10.3                 LZ4 Java authors                   Apache License 2.0 (feature pontis-kafka)
 
 Build and test tools (libs/tools, libs/osgi; not distributed)
 -------------------------------------------------------------
@@ -56,6 +67,15 @@ Jakarta XML Binding API 4.0.5   Eclipse Foundation                 Eclipse Distr
 Saxon-HE 12.9, xmlresolver 5.3.3 Saxonica / xmlresolver.org        MPL 2.0 / Apache License 2.0 (compile only; camel-xslt-saxon at run time)
 jsonata-java 0.9.9              Dashjoin                           Apache License 2.0 (compile only; camel-jsonata at run time)
 HttpClient 5.5.1, HttpCore 5.3.6 The Apache Software Foundation    Apache License 2.0 (compile only; camel-http at run time)
+Camel core languages, processor and reifier 4.18.4 (camel-karaf), Micrometer observation and commons 1.15.12:
+  Apache License 2.0 (route tests, libs/tools/camel/README.txt)
+H2 Database 2.3.232             H2 Group                           MPL 2.0 or EPL 1.0 (tests of the jdbc connector)
+UnboundID LDAP SDK 7.0.7        Ping Identity                      Apache License 2.0 (tests of the ldap connector)
+GreenMail 2.1.17                The GreenMail project              Apache License 2.0 (tests of the mail connector)
+Artemis server 2.57.0 and its   The Apache Software Foundation     Apache License 2.0 (tests of the jms connector,
+  dependencies (libs/tools/artemis: commons-beanutils, commons-collections, commons-logging,
+  commons-lang3, commons-text, caffeine, jctools, netty-codec-socks, netty-handler-proxy:
+  Apache License 2.0; HdrHistogram: CC0 / BSD 2-Clause)              libs/tools/artemis/README.txt)
 
 License texts: https://www.apache.org/licenses/LICENSE-2.0, https://www.mozilla.org/MPL/2.0/,
 https://www.eclipse.org/legal/epl-2.0/, https://opensource.org/license/mit,

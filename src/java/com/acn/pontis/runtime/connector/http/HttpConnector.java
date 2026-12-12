@@ -105,6 +105,8 @@ public final class HttpConnector implements PontisConnector
 	static final String OAUTH_SCOPE = "outbound.oauth.scope";
 	static final String OAUTH_USER = "outbound.oauth.user";
 	static final String OAUTH_USER_PASSWORD = "outbound.oauth.userPassword";
+	static final String OAUTH_PRIVATE_KEY = "outbound.oauth.privateKey";
+	static final String OAUTH_AUDIENCE = "outbound.oauth.audience";
 	static final String API_KEY_NAME = "outbound.apiKey.name";
 	static final String API_KEY_IN = "outbound.apiKey.in";
 	static final String PROXY_TYPE = "outbound.proxy.type";
@@ -383,7 +385,10 @@ public final class HttpConnector implements PontisConnector
 		Map<String, String> headers = new LinkedHashMap<>();
 		for (Header header : response.getHeaders())
 		{
-			headers.putIfAbsent(header.getName(), header.getValue());
+			String previous = headers.get(header.getName());
+			// several cookies: one per line (an expiry date has a comma)
+			if (previous != null && "Set-Cookie".equalsIgnoreCase(header.getName())) headers.put(header.getName(), previous + "\n" + header.getValue());
+			else headers.putIfAbsent(header.getName(), header.getValue());
 		}
 		HttpEntity entity = response.getEntity();
 		String body = read(entity);
@@ -660,12 +665,16 @@ public final class HttpConnector implements PontisConnector
 		properties.add(instance(PASSWORD, "Outbound password", PropertyDescriptor.Type.SECRET, false, null, null, true, order += 10,
 				"Basic: password; OAuth2: client secret; API key: the key"));
 		properties.add(instance(OAUTH_GRANT, "OAuth2 grant", PropertyDescriptor.Type.CHOICE, false, "client_credentials",
-				List.of("client_credentials", "password"), false, order += 10, "OAuth2 grant type"));
+				List.of("client_credentials", "password", "jwt_bearer"), false, order += 10, "OAuth2 grant type"));
 		properties.add(instance(OAUTH_SCOPE, "OAuth2 scope", PropertyDescriptor.Type.STRING, false, null, null, false, order += 10, "OAuth2 scope"));
 		properties.add(instance(OAUTH_USER, "OAuth2 user", PropertyDescriptor.Type.STRING, false, null, null, true, order += 10,
-				"Resource owner of the password grant"));
+				"Resource owner of the password grant; subject of the JWT bearer grant"));
 		properties.add(instance(OAUTH_USER_PASSWORD, "OAuth2 user password", PropertyDescriptor.Type.SECRET, false, null, null, true, order += 10,
 				"Password of the resource owner"));
+		properties.add(instance(OAUTH_PRIVATE_KEY, "OAuth2 private key", PropertyDescriptor.Type.SECRET, false, null, null, true, order += 10,
+				"JWT bearer grant: RSA private key signing the assertion (PKCS#8 PEM)"));
+		properties.add(instance(OAUTH_AUDIENCE, "OAuth2 audience", PropertyDescriptor.Type.STRING, false, null, null, true, order += 10,
+				"JWT bearer grant: aud of the assertion, e.g. https://login.salesforce.com"));
 		properties.add(instance(API_KEY_NAME, "API key name", PropertyDescriptor.Type.STRING, false, null, null, false, order += 10,
 				"Header or query parameter of the API key"));
 		properties.add(instance(API_KEY_IN, "API key in", PropertyDescriptor.Type.CHOICE, false, "header", List.of("header", "query"), false,

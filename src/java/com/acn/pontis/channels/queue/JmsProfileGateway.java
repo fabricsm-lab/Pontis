@@ -15,37 +15,63 @@ package com.acn.pontis.channels.queue;
 
 import com.acn.pontis.api.model.AgentConfig;
 import com.acn.pontis.api.model.Envelope;
+import com.acn.pontis.api.transport.ProfileTransport;
 import com.acn.pontis.channels.ecc.EccService;
 import com.acn.pontis.runtime.PlatformException;
 import org.apache.camel.ProducerTemplate;
 
+import java.util.Map;
+import java.util.function.Supplier;
+
 /**
- * Profile queue on the broker of the node: <code>ecc-dispatch</code> puts each admitted request on
- * <code>cif.&lt;PROFILE&gt;</code> (persistent). The Kafka transport (feature <code>pontis-kafka</code>) comes later.
+ * Profile queue of a request: <code>ecc-dispatch</code> puts each admitted request on <code>cif.&lt;PROFILE&gt;</code>
+ * (persistent), on the broker of the node, or on the transport of the profile (<code>kafka</code>, feature
+ * <code>pontis-kafka</code>, D-127) when it has another one.
  */
 public final class JmsProfileGateway implements EccService.ProfileGateway
 {
 	private final ProducerTemplate producer;
 	private final String defaultTransport;
+	private final ProfileTransports transports;
+	private final Supplier<Map<String, String>> transportSettings;
 
 	/**
 	 * Create the gateway.
 	 *
-	 * @param producer         producer template of the Camel context of Pontis
-	 * @param defaultTransport <code>transport.default</code>
+	 * @param producer          producer template of the Camel context of Pontis
+	 * @param defaultTransport  <code>transport.default</code>
+	 * @param transports        transports other than the broker of the node
+	 * @param transportSettings settings of those transports
 	 */
-	public JmsProfileGateway(ProducerTemplate producer, String defaultTransport)
+	public JmsProfileGateway(ProducerTemplate producer, String defaultTransport, ProfileTransports transports, Supplier<Map<String, String>> transportSettings)
 	{
 		this.producer = producer;
 		this.defaultTransport = defaultTransport;
+		this.transports = transports;
+		this.transportSettings = transportSettings;
 	}
 
 	@Override
 	public void send(AgentConfig.Profile profile, Envelope request, String payload)
 	{
-		if (!ProfileRoutes.onBroker(profile, defaultTransport))
+		String transport = ProfileRoutes.transport(profile, defaultTransport);
+		if (!"activemq".equals(transport))
 		{
-			throw new PlatformException(PlatformException.Code.CIF_503, "transport", "transport " + profile.transport() + " not available on this node");
+			ProfileTransport other = transports != null ? transports.get(transport) : null;
+			if (other == null)
+			{
+				throw new PlatformException(PlatformException.Code.CIF_503, "transport", "transport " + transport + " not available on this node");
+			}
+			try
+			{
+				other.send(transportSettings.get(), profile.interfaceId(), request.header().correlationId(), payload);
+			}
+			catch (RuntimeException e)
+			{
+				throw new PlatformException(PlatformException.Code.CIF_503, "transport", "request not put on " + transport + " ("
+						+ e.getClass().getSimpleName() + ")");
+			}
+			return;
 		}
 		producer.sendBodyAndHeader(BrokerConnection.queue(ProfileRoutes.queue(profile.interfaceId())), payload,
 				ProfileRoutes.HEADER_CORRELATION, request.header().correlationId());

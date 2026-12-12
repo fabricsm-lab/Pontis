@@ -15,6 +15,7 @@ package com.acn.pontis.channels.queue;
 
 import com.acn.pontis.api.model.AgentConfig;
 import com.acn.pontis.api.model.Envelope;
+import com.acn.pontis.api.transport.ProfileTransport;
 import com.acn.pontis.channels.outbound.OutboundExecutor;
 import com.acn.pontis.runtime.Masking;
 import org.apache.camel.CamelContext;
@@ -30,10 +31,13 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Routes <code>cif-&lt;PROFILE&gt;</code> of the profiles of the node on the broker: one consumer of the queue
@@ -48,6 +52,11 @@ import java.util.function.Consumer;
  * </ul>
  * A paused profile (D-55) keeps its route stopped: its messages wait in the queue and are sent once it is resumed.
  * The routes follow each configuration snapshot ({@link #apply(AgentConfig)}).
+ * <p>
+ * A profile with another transport (<code>kafka</code>, D-56, D-127) has its new requests read from the queue of that
+ * transport ({@link ProfileTransport}, while its bundle is deployed); its retries and its dead-letter queue stay on
+ * the broker of the node, so it keeps its route <code>cif-&lt;PROFILE&gt;</code> too. The two readers of a profile
+ * never process at the same time (one request at a time per profile, as on the broker alone).
  */
 public final class ProfileRoutes implements AutoCloseable
 {
@@ -70,8 +79,16 @@ public final class ProfileRoutes implements AutoCloseable
 	private final Consumer<Envelope> completer;
 	private final String defaultTransport;
 	private final ProducerTemplate producer;
-	private final Map<String, AgentConfig.Profile> profiles = new HashMap<>();
+	// read without the lock by the consumers: a route is stopped under the lock and waits for its exchange in flight
+	private final Map<String, AgentConfig.Profile> profiles = new ConcurrentHashMap<>();
 	private final Map<String, String> states = new TreeMap<>();
+	private final ProfileTransports transports;
+	private final Supplier<Map<String, String>> transportSettings;
+	// profile → transport reading its new requests (profiles not on the broker only)
+	private final Map<String, ProfileTransport> external = new ConcurrentHashMap<>();
+	private final Map<String, Object> locks = new ConcurrentHashMap<>();
+	private final Runnable transportsChanged = this::reapply;
+	private AgentConfig last;
 
 	/**
 	 * Create the routes manager.
@@ -79,15 +96,21 @@ public final class ProfileRoutes implements AutoCloseable
 	 * @param camel            Camel context, with the component {@value BrokerConnection#COMPONENT}
 	 * @param processor        processor of the attempts
 	 * @param completer        completion of a response in CIF (<code>ecc-complete</code>)
-	 * @param defaultTransport <code>transport.default</code>
+	 * @param defaultTransport  <code>transport.default</code>
+	 * @param transports        transports other than the broker of the node
+	 * @param transportSettings settings of those transports (node configuration, secrets resolved)
 	 */
-	public ProfileRoutes(CamelContext camel, ProfileProcessor processor, Consumer<Envelope> completer, String defaultTransport)
+	public ProfileRoutes(CamelContext camel, ProfileProcessor processor, Consumer<Envelope> completer, String defaultTransport,
+			ProfileTransports transports, Supplier<Map<String, String>> transportSettings)
 	{
 		this.camel = camel;
 		this.processor = processor;
 		this.completer = completer;
 		this.defaultTransport = defaultTransport;
+		this.transports = transports;
+		this.transportSettings = transportSettings;
 		this.producer = camel.createProducerTemplate();
+		if (transports != null) transports.addListener(transportsChanged);
 	}
 
 	/** Shortest wait for the calls in progress when the channel stops (Camel default). */
@@ -152,8 +175,20 @@ public final class ProfileRoutes implements AutoCloseable
 	 */
 	public static boolean onBroker(AgentConfig.Profile profile, String defaultTransport)
 	{
+		return "activemq".equals(transport(profile, defaultTransport));
+	}
+
+	/**
+	 * Get the transport of a profile.
+	 *
+	 * @param profile          profile
+	 * @param defaultTransport <code>transport.default</code>
+	 * @return transport name in lower case, <code>activemq</code> by default
+	 */
+	public static String transport(AgentConfig.Profile profile, String defaultTransport)
+	{
 		String transport = profile.transport() != null && !profile.transport().isEmpty() ? profile.transport() : defaultTransport;
-		return transport == null || "activemq".equalsIgnoreCase(transport);
+		return transport != null && !transport.isEmpty() ? transport.toLowerCase(Locale.ROOT) : "activemq";
 	}
 
 	/**
@@ -164,17 +199,36 @@ public final class ProfileRoutes implements AutoCloseable
 	 */
 	public synchronized void apply(AgentConfig config)
 	{
+		last = config;
 		Map<String, AgentConfig.Profile> wanted = new LinkedHashMap<>();
+		Map<String, ProfileTransport> readers = new LinkedHashMap<>();
+		Map<String, String> unavailable = new LinkedHashMap<>();
 		for (AgentConfig.Profile profile : config.profiles().values())
 		{
-			if (onBroker(profile, defaultTransport)) wanted.put(profile.interfaceId(), profile);
-			else states.put(profile.interfaceId(), "transport " + profile.transport() + " not available on this node");
+			String transport = transport(profile, defaultTransport);
+			ProfileTransport other = "activemq".equals(transport) || transports == null ? null : transports.get(transport);
+			if ("activemq".equals(transport) || other != null)
+			{
+				wanted.put(profile.interfaceId(), profile);
+				if (other != null) readers.put(profile.interfaceId(), other);
+			}
+			else
+			{
+				unavailable.put(profile.interfaceId(), "transport " + transport + " not available on this node");
+			}
+		}
+		for (String id : new ArrayList<>(external.keySet()))
+		{
+			// transport changed or gone: stop the reader of the profile
+			if (readers.get(id) != external.get(id)) stopReader(id);
 		}
 
 		for (String id : new ArrayList<>(profiles.keySet()))
 		{
 			if (!wanted.containsKey(id)) remove(id);
 		}
+		// after the removals, which clear the state of a profile
+		states.putAll(unavailable);
 
 		for (AgentConfig.Profile profile : wanted.values())
 		{
@@ -186,15 +240,28 @@ public final class ProfileRoutes implements AutoCloseable
 				profiles.put(id, profile);
 				if (camel.getRoute(routeId(id)) == null) add(profile);
 
+				ProfileTransport reader = readers.get(id);
 				if (profile.paused())
 				{
+					if (reader != null) stopReader(id);
 					camel.getRouteController().stopRoute(routeId(id));
 					states.put(id, "paused");
 				}
 				else
 				{
 					camel.getRouteController().startRoute(routeId(id));
-					states.put(id, "running" + (profile.rateLimit() != null ? ", " + profile.rateLimit() + "/s" : ""));
+					String rate = profile.rateLimit() != null ? ", " + profile.rateLimit() + "/s" : "";
+					if (reader != null)
+					{
+						reader.consume(transportSettings.get(), id, profile.rateLimit() != null ? profile.rateLimit() : 0,
+								(correlationId, payload) -> process(id, payload, 1, correlationId));
+						external.put(id, reader);
+						states.put(id, "running on " + reader.name() + rate + " (retries on the broker)");
+					}
+					else
+					{
+						states.put(id, "running" + rate);
+					}
 				}
 			}
 			catch (Exception e)
@@ -212,7 +279,35 @@ public final class ProfileRoutes implements AutoCloseable
 	 */
 	public synchronized Map<String, String> states()
 	{
-		return new TreeMap<>(states);
+		Map<String, String> copy = new TreeMap<>(states);
+		for (Map.Entry<String, ProfileTransport> entry : external.entrySet())
+		{
+			String reading = entry.getValue().state(entry.getKey());
+			if (reading != null) copy.put(entry.getKey(), copy.get(entry.getKey()) + "; " + reading);
+		}
+		return copy;
+	}
+
+	/**
+	 * Apply the last configuration again (a transport came or went).
+	 */
+	public synchronized void reapply()
+	{
+		if (last != null) apply(last);
+	}
+
+	private void stopReader(String id)
+	{
+		ProfileTransport reader = external.remove(id);
+		if (reader == null) return;
+		try
+		{
+			reader.stop(id);
+		}
+		catch (RuntimeException e)
+		{
+			log.warn("Reader of {} on {} not stopped: {}", id, reader.name(), e.getMessage());
+		}
 	}
 
 	private void add(AgentConfig.Profile profile) throws Exception
@@ -235,6 +330,7 @@ public final class ProfileRoutes implements AutoCloseable
 
 	private void remove(String id)
 	{
+		stopReader(id);
 		try
 		{
 			camel.getRouteController().stopRoute(routeId(id));
@@ -251,15 +347,34 @@ public final class ProfileRoutes implements AutoCloseable
 	private void attempt(String id, Exchange exchange)
 	{
 		Message in = exchange.getMessage();
-		String body = in.getBody(String.class);
 		Integer number = in.getHeader(HEADER_ATTEMPT, Integer.class);
-		int attempt = number != null ? number : 1;
-		String correlationId = in.getHeader(HEADER_CORRELATION, String.class);
-
-		AgentConfig.Profile profile;
-		synchronized (this)
+		if (!process(id, in.getBody(String.class), number != null ? number : 1, in.getHeader(HEADER_CORRELATION, String.class)))
 		{
-			profile = profiles.get(id);
+			exchange.setRollbackOnly(true);
+		}
+	}
+
+	/**
+	 * Process one attempt of a request, one at a time per profile.
+	 *
+	 * @return <code>false</code> when the request was not processed and stays on its queue
+	 */
+	private boolean process(String id, String body, int attempt, String correlationId)
+	{
+		synchronized (locks.computeIfAbsent(id, key -> new Object()))
+		{
+			return processLocked(id, body, attempt, correlationId);
+		}
+	}
+
+	private boolean processLocked(String id, String body, int attempt, String correlationId)
+	{
+		AgentConfig.Profile profile = profiles.get(id);
+		if (profile == null)
+		{
+			// route being stopped (profile removed or bundle stopping): the message stays on the queue
+			log.warn("{} {} not processed: profile no longer loaded, left on the queue", id, correlationId);
+			return false;
 		}
 
 		ProfileProcessor.Outcome outcome;
@@ -273,7 +388,7 @@ public final class ProfileRoutes implements AutoCloseable
 			log.error("{} {} cannot be processed, moved to the dead-letter queue: {}", id, correlationId, Masking.mask(String.valueOf(e.getMessage())));
 			producer.sendBodyAndHeaders(BrokerConnection.queue(deadLetterQueue(id)), body,
 					headers(correlationId, attempt, "CIF-500 " + e.getClass().getSimpleName()));
-			return;
+			return true;
 		}
 
 		switch (outcome.kind())
@@ -294,6 +409,7 @@ public final class ProfileRoutes implements AutoCloseable
 			default:
 				break;
 		}
+		return true;
 	}
 
 	private static Map<String, Object> headers(String correlationId, int attempt, String error)
@@ -311,6 +427,7 @@ public final class ProfileRoutes implements AutoCloseable
 	@Override
 	public synchronized void close()
 	{
+		if (transports != null) transports.removeListener(transportsChanged);
 		for (String id : new ArrayList<>(profiles.keySet()))
 		{
 			remove(id);

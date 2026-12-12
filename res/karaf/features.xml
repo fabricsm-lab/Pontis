@@ -58,11 +58,6 @@
 	</feature>
 
 	<!-- optional transport per profile: topic cif.<PROFILE> and its dead-letter topic on a Kafka cluster -->
-	<feature name="pontis-kafka" version="@VERSION@" description="Pontis Kafka transport">
-		<feature version="@VERSION@">pontis</feature>
-		<feature version="@CAMEL_VERSION@">camel-kafka</feature>
-		<bundle>mvn:com.acn.pontis/pontis-connector-kafka/@VERSION@</bundle>
-	</feature>
 
 	<!-- connector templates other than REST / SOAP (conn-<type> routes), installed only where a profile needs them -->
 	<!--
@@ -79,55 +74,76 @@
 		<bundle>mvn:com.acn.pontis/pontis-connector-jdbc/@VERSION@</bundle>
 	</feature>
 
-	<feature name="pontis-ldap" version="@VERSION@" description="Pontis LDAP connector">
+	<!-- LDAP and Active Directory: JNDI of the JDK, no library -->
+	<feature name="pontis-ldap" version="@VERSION@" description="Pontis LDAP connector (LDAP, Active Directory)">
 		<feature version="@VERSION@">pontis</feature>
-		<feature version="@CAMEL_VERSION@">camel-ldap</feature>
 		<bundle>mvn:com.acn.pontis/pontis-connector-ldap/@VERSION@</bundle>
 	</feature>
 
-	<feature name="pontis-ssh" version="@VERSION@" description="Pontis SSH connector">
+	<feature name="pontis-ssh" version="@VERSION@" description="Pontis SSH connector (approved scripts)">
 		<feature version="@VERSION@">pontis</feature>
-		<feature version="@CAMEL_VERSION@">camel-ssh</feature>
+		<!-- SSH client: Apache MINA SSHD, the library of the Karaf console (already in the Karaf system repository) -->
+		<bundle dependency="true">mvn:org.apache.sshd/sshd-osgi/@SSHD_VERSION@</bundle>
 		<bundle>mvn:com.acn.pontis/pontis-connector-ssh/@VERSION@</bundle>
 	</feature>
 
-	<feature name="pontis-sftp" version="@VERSION@" description="Pontis SFTP connector">
+	<feature name="pontis-sftp" version="@VERSION@" description="Pontis SFTP connector (files, polled directories)">
 		<feature version="@VERSION@">pontis</feature>
-		<feature version="@CAMEL_VERSION@">camel-ftp</feature>
+		<!-- SFTP client: Apache MINA SSHD, as pontis-ssh (both bundles in the Karaf system repository) -->
+		<bundle dependency="true">mvn:org.apache.sshd/sshd-osgi/@SSHD_VERSION@</bundle>
+		<bundle dependency="true">mvn:org.apache.sshd/sshd-sftp/@SSHD_VERSION@</bundle>
 		<bundle>mvn:com.acn.pontis/pontis-connector-sftp/@VERSION@</bundle>
 	</feature>
 
-	<!-- OData v4 (SAP Gateway, Microsoft Dynamics, other OData services) -->
+	<!-- OData v4 (SAP Gateway, Microsoft Dynamics, other OData services), on the transport of the http connector -->
 	<feature name="pontis-odata" version="@VERSION@" description="Pontis OData connector">
 		<feature version="@VERSION@">pontis</feature>
-		<feature version="@CAMEL_VERSION@">camel-olingo4</feature>
 		<bundle>mvn:com.acn.pontis/pontis-connector-odata/@VERSION@</bundle>
 	</feature>
 
-	<!-- GraphQL APIs (queries and mutations over HTTP) -->
+	<!-- GraphQL APIs (queries and mutations), on the transport of the http connector -->
 	<feature name="pontis-graphql" version="@VERSION@" description="Pontis GraphQL connector">
 		<feature version="@VERSION@">pontis</feature>
-		<feature version="@CAMEL_VERSION@">camel-graphql</feature>
 		<bundle>mvn:com.acn.pontis/pontis-connector-graphql/@VERSION@</bundle>
 	</feature>
 
 	<!-- JMS connector towards external ActiveMQ Artemis brokers (the transport broker itself is embedded in pontis, D-73) -->
+	<!-- JMS: external ActiveMQ Artemis brokers (send, request-reply, polled queues); the Artemis Jakarta Messaging
+	     client comes with the feature pontis -->
 	<feature name="pontis-jms" version="@VERSION@" description="Pontis JMS connector (ActiveMQ Artemis)">
 		<feature version="@VERSION@">pontis</feature>
 		<bundle>mvn:com.acn.pontis/pontis-connector-jms/@VERSION@</bundle>
 	</feature>
 
-	<!-- Salesforce: REST / Composite / Bulk API 2.0, Change Data Capture and Platform Events, Apex REST -->
+	<!-- Kafka: connector (records to and from external Kafka clusters, D-126) and transport of the profile queues
+	     (profiles with transport kafka, D-127: new requests on cif.<PROFILE>, retries and DLQ on the broker of the node);
+	     kafka-clients and its compression libraries are bundled as in the feature camel-kafka -->
+	<feature name="pontis-kafka" version="@VERSION@" description="Pontis Kafka connector and transport">
+		<feature version="@VERSION@">pontis</feature>
+		<feature prerequisite="true">spifly</feature>
+		<feature>wrap</feature>
+		<bundle dependency="true">wrap:mvn:org.apache.kafka/kafka-clients/@KAFKA_VERSION@$Bundle-Name=Wrap%20of%20Kafka%20Clients&amp;Bundle-SymbolicName=wrap_org.apache.kafka.kafka-clients&amp;Bundle-Version=@KAFKA_VERSION@&amp;SPI-Provider=*</bundle>
+		<bundle dependency="true">mvn:com.github.luben/zstd-jni/1.5.6-4</bundle>
+		<bundle dependency="true">mvn:org.xerial.snappy/snappy-java/1.1.10.5</bundle>
+		<bundle dependency="true">wrap:mvn:at.yawk.lz4/lz4-java/1.10.3$Bundle-Name=Wrap%20of%20Lz4%20Java&amp;Bundle-SymbolicName=wrap_at.yawk.lz4.lz4-java&amp;Bundle-Version=1.10.3</bundle>
+		<bundle>mvn:com.acn.pontis/pontis-connector-kafka/@VERSION@</bundle>
+	</feature>
+
+	<!-- Salesforce: REST, SOQL, Composite, Apex REST, Bulk API 2.0; on the transport of the http connector -->
 	<feature name="pontis-salesforce" version="@VERSION@" description="Pontis Salesforce connector">
 		<feature version="@VERSION@">pontis</feature>
-		<feature version="@CAMEL_VERSION@">camel-salesforce</feature>
 		<bundle>mvn:com.acn.pontis/pontis-connector-salesforce/@VERSION@</bundle>
 	</feature>
 
-	<!-- mail: IMAP inbound (messages and attachments), SMTP outbound -->
+	<!-- mail: SMTP outbound, IMAP inbound (messages and attachments, moved to an archive or error folder);
+	     Jakarta Mail with its Angus implementation, as in the feature camel-mail -->
 	<feature name="pontis-mail" version="@VERSION@" description="Pontis mail connector">
 		<feature version="@VERSION@">pontis</feature>
-		<feature version="@CAMEL_VERSION@">camel-mail</feature>
+		<feature prerequisite="true">spifly</feature>
+		<bundle dependency="true">mvn:jakarta.activation/jakarta.activation-api/2.1.4</bundle>
+		<bundle dependency="true">mvn:org.eclipse.angus/angus-activation/2.0.2</bundle>
+		<bundle dependency="true">mvn:jakarta.mail/jakarta.mail-api/2.1.5</bundle>
+		<bundle dependency="true">mvn:org.eclipse.angus/angus-mail/2.0.5</bundle>
 		<bundle>mvn:com.acn.pontis/pontis-connector-mail/@VERSION@</bundle>
 	</feature>
 

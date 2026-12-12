@@ -31,7 +31,7 @@ import java.util.function.Supplier;
 /**
  * Clients that call the node (D-102): the external systems of each profile, with the inbound settings of the connector
  * instance (<code>inbound.authType</code>, <code>inbound.username</code>, <code>inbound.password</code> in the local
- * store), and CIF itself, client <code>auth.system.user</code> of the pseudo-profile {@link #CIF}.
+ * store), and CIF itself, client <code>auth.system.user</code> of the pseudo-profile {@link #PLATFORM}.
  * <p>
  * The fingerprint of a profile changes with its authentication type, its user or the version of its secret in the local
  * store, never with the secret value itself: a token issued under another fingerprint is revoked at its next use.
@@ -142,7 +142,7 @@ public final class Clients
 
 	/**
 	 * Find the profiles of a client of the token endpoint: the profiles with <code>inbound.authType = oauth2</code>
-	 * whose client ID and secret match, and {@link #CIF} for <code>auth.system.user</code>.
+	 * whose client ID and secret match, and {@link #PLATFORM} for <code>auth.system.user</code>.
 	 *
 	 * @param clientId client ID
 	 * @param secret   client secret
@@ -190,7 +190,7 @@ public final class Clients
 	/**
 	 * Get the fingerprint of the credentials of a profile.
 	 *
-	 * @param interfaceId profile or {@link #CIF}
+	 * @param interfaceId profile or {@link #PLATFORM}
 	 * @return fingerprint, <code>null</code> when the profile is not active or not OAuth2 (its tokens are invalid)
 	 */
 	public String fingerprint(String interfaceId)

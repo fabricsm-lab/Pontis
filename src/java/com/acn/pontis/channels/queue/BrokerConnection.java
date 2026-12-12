@@ -68,6 +68,9 @@ public final class BrokerConnection implements AutoCloseable
 		ActiveMQConnectionFactory factory = new ActiveMQConnectionFactory(url, user, password);
 		CachingConnectionFactory caching = new CachingConnectionFactory(factory);
 		caching.setSessionCacheSize(10);
+		// the consumers of the profile routes are never cached: a cached consumer stays open at the broker after its
+		// route is stopped or removed and takes messages that nobody reads until the connection closes
+		caching.setCacheConsumers(false);
 
 		JmsComponent component = new JmsComponent();
 		component.setConnectionFactory(caching);

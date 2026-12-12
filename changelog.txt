@@ -1,5 +1,68 @@
 1.0.1
 =====
+40. Salesforce connector: inbound messages can receive Change Data Capture and Platform
+    Events of a Salesforce channel, in their order. After a restart or a lost connection the
+    connector goes on from the last event delivered, so events published meanwhile are not
+    lost; new settings for the first subscription (new or retained events) and the number of
+    events per poll.
+39. Kafka transport of the profiles (feature pontis-kafka): a profile with transport kafka
+    has its requests on a Kafka topic of its own, processed one at a time in their order and
+    committed once handled; its retries and dead-letter queue stay on the broker of the node,
+    so the dead-letter console works as for the other profiles. Pausing a profile keeps its
+    requests in the topic. New settings for the Kafka cluster: security, SASL user (password
+    in the local store) and trusted certificates.
+38. Kafka connector (feature pontis-kafka): produces records to topics of external Kafka
+    clusters (key and headers from the request, correlation ID header); polled topics: each
+    record is delivered as an inbound message, offsets are committed only up to the first
+    record not delivered yet, refused records can go to an error topic. SASL PLAIN or SCRAM,
+    TLS; connectivity test (cluster reachable within 10 s).
+37. JMS connector (feature pontis-jms): sends messages to queues or topics of external
+    ActiveMQ Artemis brokers, with properties from the request and duplicate detection of a
+    retried send; request-reply on a reply queue within the timeout; polled queues: a message
+    is acknowledged only once delivered, a refused one goes to an error queue, a failed one
+    is received again at the next poll; connectivity test (connection and login).
+36. Mail connector (feature pontis-mail): sends mails over SMTP (recipients and subject from
+    the request, text or HTML, the message files as attachments, header injection refused);
+    polled IMAP folders: each mail is delivered as an inbound message with its text and
+    attachments, then moved to an archive folder, or to an error folder when refused or too
+    large. Password or OAuth2 login; connectivity test (SMTP, IMAP).
+35. Salesforce connector (feature pontis-salesforce): records (create, update, upsert by
+    external ID, read, delete), SOQL queries with paging, Composite, Apex REST, Bulk API 2.0
+    import and export; polling of the changes by SOQL; Salesforce errors mapped to the CIF
+    codes; connectivity test. OAuth2 JWT bearer login for the HTTP connector (private key from
+    the local store).
+34. OData connector (feature pontis-odata): OData v4 services (SAP Gateway, Microsoft
+    Dynamics and others): entity sets with keys and filters built safely from the request,
+    paging, ETag checks, CSRF token when the service requires it; polling of the changes.
+33. GraphQL connector (feature pontis-graphql): one query or mutation per message with the
+    request as variables; GraphQL errors mapped to the CIF codes; polling of the changes.
+32. LDAP connector (feature pontis-ldap): reads, searches (paged), creates, updates and
+    deletes directory entries (LDAP, Active Directory) with values escaped; Active Directory
+    passwords supported, password attributes never returned; polling of the changed entries.
+    The OData, GraphQL, Salesforce, LDAP, mail, JMS and Kafka connectors no longer need Camel
+    components; the OData, GraphQL and Salesforce connectors reuse the HTTP connector settings.
+    A polled connector learns whether each item was delivered, refused or a duplicate.
+31. Polling: an unexpected error no longer stops the polling of a message silently.
+30. SFTP connector (feature pontis-sftp): writes, reads, lists and deletes files on SFTP
+    servers; a file is written under a temporary name, then renamed; file names may use
+    request values, which can never leave the configured directory. Polled inbound
+    directories: each new file is delivered as an inbound message, then moved to an archive
+    directory, or to an error directory when refused or too large. Host key checked, key or
+    password authentication, connectivity test (connection, host key, login, directory).
+29. SSH connector (feature pontis-ssh): runs approved scripts of the node (Bash or PowerShell)
+    on remote hosts; a message names the script, the request reaches it as a JSON variable,
+    never on a command line; the output is the answer, exit codes mapped to the CIF codes;
+    host key checked, key or password authentication; a script is retried only when it did
+    not start; connectivity test (connection, host key, login).
+28. Profile queues: a message is no longer held back after its profile route is stopped or
+    removed (paused profile, connector removed, changed rate limit); a message whose profile
+    is being unloaded stays on its queue instead of going to the dead-letter queue. A connector
+    bundle started or stopped reloads the configuration of the profiles that use it.
+27. JDBC connector (feature pontis-jdbc): one SQL statement per message with named parameters
+    bound from the request; queries as JSON rows (GetEntry first row, GetEntryList array),
+    updates with count and generated keys, procedures with OUT parameters; one connection pool
+    and one transaction per call; errors mapped to the CIF codes (constraint, timeout,
+    connection); connectivity test (driver, connection, test query).
 26. Polling of the inbound messages, for external systems without hub or webhook (connectors
     http and tmf): an inbound asynchronous message with poll.interval reads the changes since
     the last poll (poll.path, poll.filter with {since}, poll.timeField) and delivers each item,

@@ -15,6 +15,7 @@ package com.acn.pontis.runtime.connector.http;
 
 import com.acn.pontis.api.connector.ConnectorCall;
 import com.acn.pontis.api.connector.ConnectorException;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.hc.client5.http.config.RequestConfig;
@@ -27,6 +28,12 @@ import org.apache.hc.core5.util.Timeout;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.UUID;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.security.Signature;
+import java.security.PrivateKey;
+import java.security.KeyFactory;
+import java.security.GeneralSecurityException;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -49,6 +56,9 @@ final class OAuthTokens
 	private static final Logger log = LoggerFactory.getLogger(OAuthTokens.class);
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 	private static final Duration DEFAULT_LIFETIME = Duration.ofHours(1);
+	/** Value of <code>outbound.oauth.grant</code> for the JWT bearer grant. */
+	static final String JWT_BEARER = "jwt_bearer";
+	private static final String JWT_GRANT_TYPE = "urn:ietf:params:oauth:grant-type:jwt-bearer";
 
 	private record Token(String value, Instant renewAt)
 	{
@@ -121,15 +131,20 @@ final class OAuthTokens
 
 		Map<String, String> form = new LinkedHashMap<>();
 		String grant = call.setting(HttpConnector.OAUTH_GRANT, "client_credentials");
-		form.put("grant_type", grant);
+		boolean jwt = JWT_BEARER.equals(grant);
+		form.put("grant_type", jwt ? JWT_GRANT_TYPE : grant);
 		if ("password".equals(grant))
 		{
 			form.put("username", call.setting(HttpConnector.OAUTH_USER, ""));
 			form.put("password", call.setting(HttpConnector.OAUTH_USER_PASSWORD, ""));
 		}
+		else if (jwt)
+		{
+			form.put("assertion", assertion(call));
+		}
 		else if (!"client_credentials".equals(grant))
 		{
-			throw HttpClientPool.config("outbound.oauth.grant must be client_credentials or password");
+			throw HttpClientPool.config("outbound.oauth.grant must be client_credentials, password or jwt_bearer");
 		}
 		String scope = call.setting(HttpConnector.OAUTH_SCOPE, null);
 		if (scope != null) form.put("scope", scope);
@@ -143,8 +158,11 @@ final class OAuthTokens
 		String client64 = Base64.getEncoder().encodeToString((call.setting(HttpConnector.USERNAME, "") + ":" + call.setting(HttpConnector.PASSWORD, ""))
 				.getBytes(StandardCharsets.UTF_8));
 
-		ClassicHttpRequest request = ClassicRequestBuilder.post(url).addHeader("Authorization", "Basic " + client64)
-				.addHeader("Accept", "application/json").setEntity(body.toString(), ContentType.APPLICATION_FORM_URLENCODED).build();
+		ClassicRequestBuilder builder = ClassicRequestBuilder.post(url).addHeader("Accept", "application/json")
+				.setEntity(body.toString(), ContentType.APPLICATION_FORM_URLENCODED);
+		// the JWT bearer grant authenticates the client by the signature of the assertion
+		if (!jwt || call.setting(HttpConnector.PASSWORD, null) != null) builder.addHeader("Authorization", "Basic " + client64);
+		ClassicHttpRequest request = builder.build();
 		HttpClientContext context = HttpClientContext.create();
 		context.setRequestConfig(RequestConfig.custom().setResponseTimeout(Timeout.of(call.timeout())).build());
 
@@ -179,11 +197,54 @@ final class OAuthTokens
 		}
 	}
 
+	/**
+	 * Assertion of the JWT bearer grant (RFC 7523): <code>iss</code> = client ID (<code>outbound.username</code>),
+	 * <code>sub</code> = user (<code>outbound.oauth.user</code>), <code>aud</code> = <code>outbound.oauth.audience</code>,
+	 * valid 3 minutes, signed RS256 with <code>outbound.oauth.privateKey</code> (PKCS#8 PEM, local store).
+	 */
+	String assertion(ConnectorCall call)
+	{
+		String pem = call.setting(HttpConnector.OAUTH_PRIVATE_KEY, null);
+		if (pem == null) throw new ConnectorException("CIF-424", "secrets", HttpConnector.OAUTH_PRIVATE_KEY + " is not set on this node", false);
+		String audience = call.setting(HttpConnector.OAUTH_AUDIENCE, null);
+		if (audience == null) throw HttpClientPool.config(HttpConnector.OAUTH_AUDIENCE + " is missing for the JWT bearer grant");
+		long now = clock.instant().getEpochSecond();
+		ObjectNode claims = MAPPER.createObjectNode();
+		claims.put("iss", call.setting(HttpConnector.USERNAME, ""));
+		String subject = call.setting(HttpConnector.OAUTH_USER, null);
+		if (subject != null) claims.put("sub", subject);
+		claims.put("aud", audience);
+		claims.put("iat", now);
+		claims.put("exp", now + 180);
+		claims.put("jti", UUID.randomUUID().toString());
+		Base64.Encoder url = Base64.getUrlEncoder().withoutPadding();
+		String content = url.encodeToString("{\"alg\":\"RS256\",\"typ\":\"JWT\"}".getBytes(StandardCharsets.UTF_8)) + "."
+				+ url.encodeToString(claims.toString().getBytes(StandardCharsets.UTF_8));
+		try
+		{
+			String base64 = pem.replace("\\n", "\n").replaceAll("-----(BEGIN|END) [A-Z ]*PRIVATE KEY-----", "").replaceAll("\\s", "");
+			if (pem.contains("BEGIN RSA PRIVATE KEY") || pem.contains("ENCRYPTED"))
+			{
+				throw HttpClientPool.config(HttpConnector.OAUTH_PRIVATE_KEY + " must be an unencrypted PKCS#8 key (BEGIN PRIVATE KEY)");
+			}
+			PrivateKey key = KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(base64)));
+			Signature signature = Signature.getInstance("SHA256withRSA");
+			signature.initSign(key);
+			signature.update(content.getBytes(StandardCharsets.US_ASCII));
+			return content + "." + url.encodeToString(signature.sign());
+		}
+		catch (GeneralSecurityException | IllegalArgumentException e)
+		{
+			throw HttpClientPool.config(HttpConnector.OAUTH_PRIVATE_KEY + " cannot be read (RSA, PKCS#8 PEM)");
+		}
+	}
+
 	private static String key(ConnectorCall call)
 	{
 		return call.interfaceId() + "|" + call.setting(HttpConnector.AUTH_PATH, "") + "|" + call.setting(HttpConnector.USERNAME, "") + "|"
 				+ call.setting(HttpConnector.OAUTH_GRANT, "") + "|" + call.setting(HttpConnector.OAUTH_USER, "") + "|"
-				+ Integer.toHexString((call.setting(HttpConnector.PASSWORD, "") + call.setting(HttpConnector.OAUTH_USER_PASSWORD, "")).hashCode());
+				+ Integer.toHexString((call.setting(HttpConnector.PASSWORD, "") + call.setting(HttpConnector.OAUTH_USER_PASSWORD, "")
+				+ call.setting(HttpConnector.OAUTH_PRIVATE_KEY, "")).hashCode());
 	}
 
 	private static String encode(String value)

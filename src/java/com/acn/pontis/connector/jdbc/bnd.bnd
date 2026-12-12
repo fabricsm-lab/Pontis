@@ -1,0 +1,2 @@
+# the JDBC driver of a profile is loaded from any bundle exporting its package (wrapped Oracle driver: oracle.*)
+DynamicImport-Package: *

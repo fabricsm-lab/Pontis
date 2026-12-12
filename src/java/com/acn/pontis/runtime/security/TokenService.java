@@ -186,7 +186,7 @@ public final class TokenService
 	 * Validate an access token for a profile.
 	 *
 	 * @param token   access token
-	 * @param profile profile of the call, or {@link Clients#CIF}
+	 * @param profile profile of the call, or {@link Clients#PLATFORM}
 	 * @return holder
 	 * @throws PlatformException CIF-401 when the token is not valid, CIF-403 when it is valid for other profiles only
 	 */

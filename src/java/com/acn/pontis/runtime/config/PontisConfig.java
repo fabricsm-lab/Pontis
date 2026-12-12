@@ -97,6 +97,16 @@ public final class PontisConfig
 	public static final String JMS_PASSWORD = "jms.password";
 	/** Kafka bootstrap servers, only for Kafka profiles. */
 	public static final String KAFKA_BOOTSTRAP_SERVERS = "kafka.bootstrapServers";
+	/** Security of the Kafka transport: plaintext, ssl, sasl_ssl or sasl_plaintext (D-127). */
+	public static final String KAFKA_SECURITY = "kafka.security";
+	/** SASL mechanism of the Kafka transport: PLAIN, SCRAM-SHA-256 or SCRAM-SHA-512. */
+	public static final String KAFKA_SASL_MECHANISM = "kafka.sasl.mechanism";
+	/** SASL user of the Kafka transport. */
+	public static final String KAFKA_USERNAME = "kafka.username";
+	/** Alias of the SASL password of the Kafka transport in the local store. */
+	public static final String KAFKA_PASSWORD = "kafka.password";
+	/** PEM file (relative to etc/) of the certificates trusted for the TLS of the Kafka transport. */
+	public static final String KAFKA_TRUST_CERTIFICATE = "kafka.trustCertificate";
 
 	/** Address of the HTTPS listener. */
 	public static final String LISTEN_ADDRESS = "listen.address";
@@ -439,6 +449,12 @@ public final class PontisConfig
         if ("kafka".equalsIgnoreCase(get(TRANSPORT_DEFAULT)) && get(KAFKA_BOOTSTRAP_SERVERS) == null)
 		{
 			problems.add(KAFKA_BOOTSTRAP_SERVERS + " is mandatory when " + TRANSPORT_DEFAULT + " = kafka");
+		}
+		checkChoice(problems, KAFKA_SECURITY, "plaintext", "plaintext", "ssl", "sasl_ssl", "sasl_plaintext");
+		checkChoice(problems, KAFKA_SASL_MECHANISM, "SCRAM-SHA-512", "PLAIN", "SCRAM-SHA-256", "SCRAM-SHA-512");
+		if (String.valueOf(get(KAFKA_SECURITY)).toLowerCase(Locale.ROOT).startsWith("sasl") && get(KAFKA_USERNAME) == null)
+		{
+			problems.add(KAFKA_USERNAME + " is mandatory when " + KAFKA_SECURITY + " = " + get(KAFKA_SECURITY));
 		}
 
 		checkRange(problems, LISTEN_PORT, 4569, 1, 65535);

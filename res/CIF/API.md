@@ -175,8 +175,10 @@ are sent only when true (D-90).
 Settings of the built-in `http` connector (D-97, `directions` both, feature `pontis`). Instance level: `outbound.scheme`
 (choice https, http; default https), `outbound.host` (mandatory), `outbound.port`, `outbound.path`,
 `outbound.authType` (choice none, basic, oauth2, apikey; mandatory, default none), `outbound.authPath`,
-`outbound.username`, `outbound.password` (secret), `outbound.oauth.grant` (choice client_credentials, password),
-`outbound.oauth.scope`, `outbound.oauth.user`, `outbound.oauth.userPassword` (secret), `outbound.apiKey.name`,
+`outbound.username`, `outbound.password` (secret), `outbound.oauth.grant` (choice client_credentials, password,
+jwt_bearer), `outbound.oauth.scope`, `outbound.oauth.user`, `outbound.oauth.userPassword` (secret),
+`outbound.oauth.privateKey` (secret, PKCS#8 PEM, jwt_bearer), `outbound.oauth.audience` (jwt_bearer, e.g.
+`https://login.salesforce.com`), `outbound.apiKey.name`,
 `outbound.apiKey.in` (choice header, query), `outbound.proxy.type` (choice none, http, socks5), `outbound.proxy.host`,
 `outbound.proxy.port`, `outbound.proxy.username`, `outbound.proxy.password` (secret). Message level (`connector_settings`):
 `method` (choice GET, POST, PUT, PATCH, DELETE), `soapAction`, `soapVersion` (choice 1.1, 1.2); files (D-99):
@@ -189,6 +191,94 @@ none, offset, cursor, nextLink), `paging.itemsPath`, `paging.pageSize` (100), `p
 inbound): `inbound.authType` (choice basic, oauth2, hmac), `inbound.username`, `inbound.password` (secret),
 `inbound.hmac.header` (X-Signature), `inbound.hmac.algorithm` (HmacSHA256, HmacSHA512, HmacSHA1),
 `inbound.hmac.encoding` (hex, base64), `inbound.hmac.prefix`.
+
+Settings of the `jdbc` connector (D-118, `directions` outbound, feature `pontis-jdbc`). Instance level: `jdbc.url`
+(mandatory, e.g. `jdbc:oracle:thin:@//db-host:1521/SERVICE`), `jdbc.driver` (default from the URL: oracle, sqlserver,
+postgresql, mysql, mariadb, db2, h2), `jdbc.username`, `jdbc.password` (secret), `jdbc.schema`, `jdbc.pool.maxSize`
+(5), `jdbc.testQuery`, `jdbc.columnCase` (choice lower, upper, asis; default lower). Message level
+(`connector_settings`): `sql` (one statement with named parameters `:name`, bound from the OUT body), `jdbc.maxRows`
+(1000), `jdbc.generatedKeys` (key columns of an INSERT), `jdbc.outParameters` (procedure OUT parameters,
+`name:TYPE,...`).
+
+Settings of the `ssh` connector (D-120, `directions` outbound, feature `pontis-ssh`). Instance level: `ssh.host`
+(mandatory), `ssh.port` (22), `ssh.username` (mandatory), `ssh.authType` (choice key, password; default key),
+`ssh.privateKey` (secret), `ssh.passphrase` (secret), `ssh.password` (secret), `ssh.hostKey` (mandatory: fingerprint
+`SHA256:...` or public key line of the host), `ssh.shell` (choice bash, sh, powershell, pwsh; default from the script).
+Message level (`connector_settings`): `script` (id of an approved script of the node, `etc/pontis/scripts/<id>.sh` or
+`.ps1`), `ssh.maxOutput` (1048576), `ssh.exitCodes` (e.g. `1:CIF-404,2:CIF-409`).
+
+Settings of the `sftp` connector (D-121, `directions` both, feature `pontis-sftp`). Instance level: `sftp.host`
+(mandatory), `sftp.port` (22), `sftp.username` (mandatory), `sftp.authType` (choice key, password; default key),
+`sftp.privateKey`, `sftp.passphrase`, `sftp.password` (secrets), `sftp.hostKey` (mandatory, as `ssh.hostKey`),
+`sftp.directory` (base directory, default the login directory). Message level (`connector_settings`): `sftp.file`
+(path under the directory, with `{attribute}`, `{correlationId}`, `{timestamp}`; for `attachments` and GetEntryList a
+directory), `sftp.content` (choice body, attachments), `sftp.encoding` (choice text, base64), `sftp.maxFileSize`
+(10485760), `sftp.pattern` (`*`); inbound polled messages: `poll.interval`, `poll.path` (directory), `sftp.minAge`
+(10 s), `sftp.maxFiles` (100), `sftp.archiveDir` (`<poll.path>/archive`), `sftp.errorDir` (`<poll.path>/error`). An
+inbound item has `name`, `path`, `size`, `lastUpdate` and `content` (or `contentBase64`); dedup rule recommended on
+`path` + `lastUpdate`.
+
+The `graphql`, `odata` and `salesforce` connectors (D-122, D-123) run on the transport of the `http` connector: their
+instance settings are the `outbound.*` settings of `http` (base URL, authentication, OAuth2, proxy, TLS), plus their
+own. Polled inbound messages of all the connectors below: `poll.interval`, `poll.path`; the poll call carries
+`poll.since` (time of the last change delivered), used as `{since}` in the templates.
+
+Settings of the `ldap` connector (D-122, `directions` both, feature `pontis-ldap`). Instance level: `ldap.url`
+(mandatory, `ldap://` or `ldaps://`), `ldap.startTls` (false), `ldap.bindDn`, `ldap.password` (secret), `ldap.baseDn`
+(mandatory), `ldap.binaryAttributes`. Message level: `ldap.dn` (DN template with `{attribute}`, values escaped),
+`ldap.base`, `ldap.filter` (with `{attribute}` and `{since}`, values escaped), `ldap.scope` (choice base, one, sub;
+default sub), `ldap.attributes`, `ldap.objectClasses` (CreateEntry), `ldap.maxResults` (1000); polled: `poll.path`
+(search base), changes by `modifyTimestamp`.
+
+Settings of the `graphql` connector (D-122, `directions` both, feature `pontis-graphql`). Instance level:
+`graphql.path` (endpoint relative to the base URL, default `graphql`). Message level: `graphql.query` (query or
+mutation; the request is its variables, with `since` when polled), `graphql.operationName`, `graphql.resultPath`
+(path of the answer in `data`), `graphql.partial` (choice fault, data: answer with data and errors), `poll.timeField`
+(lastUpdate).
+
+Settings of the `odata` connector (D-122, `directions` both, feature `pontis-odata`). Instance level: `odata.csrf`
+(false; SAP Gateway: fetch `X-CSRF-Token` before the writes). Message level: `odata.entitySet`, `odata.key` (key
+template, e.g. `'{id}'` or `OrderID={id}`, literals escaped), `odata.filter` (with `{attribute}` and `{since}`),
+`odata.select`, `odata.expand`, `odata.orderby`, `odata.top`, `odata.maxPages` (20), `odata.exclude` (properties left
+out of the body), `odata.returnRepresentation` (true), `poll.timeField` (lastUpdate).
+
+Settings of the `salesforce` connector (D-123, `directions` both, feature `pontis-salesforce`). Instance level:
+`sf.apiVersion` (62.0); login with `outbound.oauth.grant` jwt_bearer or client_credentials. Message level:
+`sf.operation` (choice sobject, query, composite, apex, bulkIngest, bulkQuery, bulkJob, stream; default sobject), `sf.object`,
+`sf.id` (`{Id}`), `sf.externalIdField` / `sf.externalId` (upsert), `sf.fields`, `sf.soql` (literals escaped, `{since}`
+as a SOQL date-time), `sf.exclude`, `sf.path` (Apex REST), `sf.maxRecords`, `sf.bulkOperation` (insert, update,
+upsert, delete, hardDelete; default insert), `poll.timeField` (lastUpdate). Polled by SOQL, or with `sf.operation =
+stream` (D-128) from a Streaming API channel in `poll.path` (`/data/<Object>ChangeEvent`, `/data/ChangeEvents`,
+`/event/<Event>__e`), with `sf.replay` (choice new, retained; default new: first subscription only) and `sf.maxEvents`
+(500, events per poll). Each event is one item: `channel`, `replayId`, `lastUpdate` (commit or creation time),
+`entityName`, `changeType`, `recordIds` (Change Data Capture), `schema`, `payload`.
+
+Settings of the `mail` connector (D-124, `directions` both, feature `pontis-mail`). Instance level: `mail.smtp.host`,
+`mail.smtp.port`, `mail.smtp.security` (choice starttls, ssl, none; default starttls), `mail.from` (outbound);
+`mail.imap.host`, `mail.imap.port`, `mail.imap.security` (choice ssl, starttls, none; default ssl) (inbound);
+`mail.username`, `mail.authType` (choice password, oauth2), `mail.password` (secret; the client secret with oauth2),
+`mail.oauth.tokenUrl`, `mail.oauth.clientId`, `mail.oauth.scope`. Message level: `mail.to`, `mail.cc`, `mail.bcc`,
+`mail.replyTo`, `mail.subject` (templates with `{attribute}`; CR/LF refused), `mail.format` (choice text, html);
+polled: `poll.path` (IMAP folder), `mail.maxMessages` (50), `mail.maxSize` (10485760), `mail.archiveFolder`
+(`Pontis/Archive`), `mail.errorFolder` (`Pontis/Error`). An inbound item has `uid`, `messageId`, `from`, `to`, `cc`,
+`subject`, `lastUpdate`, `text`, `html`, `attachments` (`name`, `contentType`, `size`, `contentBase64`). The answer of a send
+is `{ "messageId", "recipients" }`.
+
+Settings of the `jms` connector (D-125, `directions` both, feature `pontis-jms`). Instance level: `jms.url`
+(mandatory, Artemis URL), `jms.username`, `jms.password` (secret). Message level: `jms.destination` (`queue:NAME`,
+`topic:NAME` or `NAME`), `jms.bodyType` (choice text, bytes), `jms.properties` (`name=value` pairs with `{attribute}`),
+`jms.replyTo` (request-reply queue), `jms.persistent` (true), `jms.priority` (4), `jms.timeToLive` (0 s); polled:
+`poll.path` (queue), `jms.maxMessages` (100), `jms.errorQueue` (`<queue>.error`). An inbound item has `messageId`,
+`correlationId`, `destination`, `lastUpdate`, `redelivered`, `properties`, `body` (or `bodyBase64`).
+
+Settings of the `kafka` connector (D-126, `directions` both, feature `pontis-kafka`). Instance level:
+`kafka.bootstrapServers` (mandatory), `kafka.security` (choice plaintext, ssl, sasl_ssl, sasl_plaintext),
+`kafka.sasl.mechanism` (choice PLAIN, SCRAM-SHA-256, SCRAM-SHA-512; default SCRAM-SHA-512), `kafka.username`,
+`kafka.password` (secret). Message level: `kafka.topic`, `kafka.key` and `kafka.headers` (templates with
+`{attribute}`), `kafka.bodyType` (choice text, bytes); polled: `poll.path` (topic), `kafka.groupId`
+(`pontis-<interfaceId>-<messageId>`), `kafka.offsetReset` (choice latest, earliest), `kafka.maxMessages` (100),
+`kafka.errorTopic`. An inbound item has `messageId` (`topic-partition@offset`), `topic`, `partition`, `offset`, `key`,
+`lastUpdate`, `headers`, `body` (or `bodyBase64`); the answer of a send is `{ "topic", "partition", "offset" }`.
 
 Response `200`: `{ "connectors": 1, "properties": 5 }`. A connector no longer published by any agent is set to
 `deprecated`, never deleted (connector instances may still reference it).
@@ -324,7 +414,15 @@ declared `prefix[*]` attributes → error; declared or mandatory attribute not u
 
 Request `{ "healthPath": "/health" }` (optional, relative to the base URL of the connector instance). Steps of the
 http connector: `dns`, `tcp` / `tls`, `token` (OAuth2 only), `health` (`skipped` without health path); a secret not
-set on the node gives a failed `secrets` step; the first failure stops the test (D-107). `status` is `ok` or
+set on the node gives a failed `secrets` step; the first failure stops the test (D-107). Steps of the jdbc connector
+(D-118): `driver`, `connect` (one connection outside the pool; database product and version), `query`
+(`jdbc.testQuery`, `skipped` when not set). Steps of the ssh connector (D-120): `connect`, `hostKey`, `auth`; no command
+is run. Steps of the sftp connector (D-121): `connect`, `hostKey`, `auth`, `directory` (the
+base directory can be listed). Steps of the ldap connector (D-122): `connect`, `auth`, `baseDn`. Steps of
+the graphql, odata and salesforce connectors: the steps of http, then `graphql` (`{ __typename }`), `metadata`
+(`$metadata`) or `api` (`/limits`). Steps of the mail connector (D-124): `smtp`, `imap` (`skipped` when the
+instance has no host for it). Steps of the jms connector (D-125): `connect`. Steps of the kafka connector (D-126):
+`connect` (topics listed within 10 s). `status` is `ok` or
 `failed`; `404` unknown profile or no connector instance, `503` connector not deployed. Response `200`
 ```json
 { "interfaceId": "pipeline", "nodeId": "pontis-dc1-01", "status": "failed",

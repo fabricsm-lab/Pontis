@@ -98,6 +98,8 @@ public final class ConnectorRegistry
 
 		synchronized (connectors)
 		{
+			// the built-in http connector is added directly and seen again as a service (D-122)
+			if (connectors.get(descriptor.name()) == connector) return true;
 			if (connectors.containsKey(descriptor.name()))
 			{
 				log.error("Connector {} ignored: the code {} is already registered", connector.getClass().getName(), descriptor.name());

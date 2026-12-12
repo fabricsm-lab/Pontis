@@ -30,6 +30,7 @@ import com.acn.pontis.channels.queue.DeadLetters;
 import com.acn.pontis.channels.queue.JmsProfileGateway;
 import com.acn.pontis.channels.queue.ProfileProcessor;
 import com.acn.pontis.channels.queue.ProfileRoutes;
+import com.acn.pontis.channels.queue.ProfileTransports;
 import com.acn.pontis.runtime.config.ConfigLoader;
 import com.acn.pontis.runtime.config.ConfigService;
 import com.acn.pontis.runtime.config.PontisConfig;
@@ -52,9 +53,13 @@ import org.slf4j.LoggerFactory;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -95,6 +100,7 @@ public final class PontisNode implements PontisConfigService.Listener, Managemen
 	private CamelContext camel;
 	private BrokerConnection broker;
 	private ProfileRoutes profileRoutes;
+	private ProfileTransports transports;
 	private EccPoller poller;
 	private volatile DeadLetters deadLetters;
 	private ProducerTemplate producer;
@@ -120,6 +126,51 @@ public final class PontisNode implements PontisConfigService.Listener, Managemen
 
 		connectors.addListener(this::catalogChanged);
 		store.addListener(this::storeChanged);
+	}
+
+	/**
+	 * Set the transports of the profile queues other than the broker of the node (D-127).
+	 *
+	 * @param transports transports
+	 */
+	public synchronized void setTransports(ProfileTransports transports)
+	{
+		this.transports = transports;
+	}
+
+	/**
+	 * Settings of the transports of the profile queues: the <code>kafka.*</code> keys of the configuration, the
+	 * password of the local store and the trusted certificates of <code>kafka.trustCertificate</code>. Built at each
+	 * use, never logged.
+	 *
+	 * @return settings
+	 */
+	Map<String, String> transportSettings()
+	{
+		Map<String, String> settings = new HashMap<>();
+		PontisConfig current = config;
+		if (current == null) return settings;
+		for (String key : List.of(PontisConfig.KAFKA_BOOTSTRAP_SERVERS, PontisConfig.KAFKA_SECURITY, PontisConfig.KAFKA_SASL_MECHANISM,
+				PontisConfig.KAFKA_USERNAME))
+		{
+			String value = current.get(key);
+			if (value != null) settings.put(key, value);
+		}
+		if (store.isOpen() && store.contains(PontisConfig.KAFKA_PASSWORD)) settings.put(PontisConfig.KAFKA_PASSWORD, store.resolve(PontisConfig.KAFKA_PASSWORD));
+		String trust = current.get(PontisConfig.KAFKA_TRUST_CERTIFICATE);
+		if (trust != null)
+		{
+			Path file = Path.of(System.getProperty("karaf.etc", "etc")).resolve(trust);
+			try
+			{
+				settings.put(PontisConfig.KAFKA_TRUST_CERTIFICATE, Files.readString(file, StandardCharsets.US_ASCII));
+			}
+			catch (IOException e)
+			{
+				log.error("{} not read: {}", PontisConfig.KAFKA_TRUST_CERTIFICATE, file);
+			}
+		}
+		return settings;
 	}
 
 	/**
@@ -491,12 +542,13 @@ public final class PontisNode implements PontisConfigService.Listener, Managemen
 			producer = camel.createProducerTemplate();
 
 			ConfigService current = configService;
-			EccService ecc = new EccService(client, current::current, idempotency, new JmsProfileGateway(producer, transport),
+			EccService ecc = new EccService(client, current::current, idempotency, new JmsProfileGateway(producer, transport, transports, this::transportSettings),
 					new EccService.Settings(config.getInt(PontisConfig.ECC_POLL_BATCH_SIZE, 50), config.getInt(PontisConfig.ECC_POLL_MAX_IN_FLIGHT, 500),
 							Duration.ofMillis(config.getMillis(PontisConfig.ECC_CLAIM_LEASE, "300", TimeUnit.SECONDS)),
 							Duration.ofMillis(config.getMillis(PontisConfig.IDEMPOTENCY_RETENTION, "168", TimeUnit.HOURS))), Clock.systemUTC());
 
-			profileRoutes = new ProfileRoutes(camel, new ProfileProcessor(idempotency, executor), ecc::complete, transport);
+			profileRoutes = new ProfileRoutes(camel, new ProfileProcessor(idempotency, executor), ecc::complete, transport, transports,
+					this::transportSettings);
 
             ProfileRoutes routes = profileRoutes;
 			current.addListener(routes::apply);

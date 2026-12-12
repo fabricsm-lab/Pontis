@@ -75,6 +75,9 @@
 	<property name="ojdbc.version" value="23.26.4.0.0"/>
 	<!-- connection pool of the jdbc connector (open source, Apache 2.0: in the kar) -->
 	<property name="hikaricp.version" value="6.3.0"/>
+	<!-- SSH client of the ssh and sftp connectors: Apache MINA SSHD of the Karaf console (Karaf system repository) -->
+	<property name="sshd.version" value="2.20.1"/>
+	<property name="kafka.version" value="3.9.2"/>
 	<property name="libs.jdbc.dir" value="${libs.dir}/jdbc"/>
 
 	<property name="kar.dir" value="${build.temp.dir}/kar"/>
@@ -108,9 +111,9 @@
 		<path refid="classpath.bin"/>
 		<pathelement location="${build.classes.dir}"/>
 		<fileset dir="${libs.tools.dir}" includes="junit-platform-console-standalone-*.jar" erroronmissingdir="false"/>
-		<!-- connector bundles and the embedded database of their tests -->
+		<!-- connector bundles and the embedded servers of their tests (H2, LDAP, mail, Artemis broker) -->
 		<dirset dir="${build.dir}/connectors" includes="*" erroronmissingdir="false"/>
-		<fileset dir="${libs.tools.dir}" includes="h2-*.jar" erroronmissingdir="false"/>
+		<fileset dir="${libs.tools.dir}" includes="h2-*.jar,unboundid-ldapsdk-*.jar,greenmail-*.jar,artemis/*.jar,camel/*.jar" erroronmissingdir="false"/>
 	</path>
 
 
@@ -233,6 +236,7 @@
 		</jar>
 		<echo file="${build.temp.dir}/bundles/${project.name}.bnd">-includeresource: @${build.temp.dir}/bundles/${project.name}.jar
 -noextraheaders: true
+-removeheaders: DSTAMP,TODAY,TSTAMP
 -nodefaultversion: true
 Bundle-SymbolicName: com.acn.pontis
 Bundle-Name: ${project.fullname}
@@ -240,7 +244,7 @@ Bundle-Description: ${project.description}
 Bundle-Version: ${project.version}
 Bundle-License: LGPL-2.1-or-later
 Import-Package: *
-Export-Package: com.acn.pontis.api.connector;version=${project.version}
+Export-Package: com.acn.pontis.api.connector;version=${project.version},com.acn.pontis.api.transport;version=${project.version}
 Karaf-Commands: com.acn.pontis.shell
 Automatic-Module-Name: com.acn.pontis
 Product-Name: ${project.name}
@@ -297,6 +301,7 @@ ${bundle.activator.header}
 		<jar jarfile="${build.temp.dir}/bundles/pontis-connector-${connector.name}.jar" basedir="${connector.classes}"/>
 		<echo file="${build.temp.dir}/bundles/pontis-connector-${connector.name}.bnd">-includeresource: @${build.temp.dir}/bundles/pontis-connector-${connector.name}.jar
 -noextraheaders: true
+-removeheaders: DSTAMP,TODAY,TSTAMP
 -nodefaultversion: true
 Bundle-SymbolicName: com.acn.pontis.connector.${connector.name}
 Bundle-Name: ${project.fullname} connector ${connector.name}
@@ -305,7 +310,7 @@ Bundle-Version: ${project.version}
 Bundle-License: LGPL-2.1-or-later
 Import-Package: *
 Automatic-Module-Name: com.acn.pontis.connector.${connector.name}
--include: ~${connector.dir}/bnd.bnd
+-include: -${connector.dir}/bnd.bnd
 Product-Name: ${project.name}
 Product-Version: ${project.version}
 Product-Vendor: ${project.vendor}
@@ -403,6 +408,8 @@ ${connector.activator.header}
 				<filter token="JASYPT_VERSION" value="${jasypt.version}"/>
 				<filter token="OJDBC_VERSION" value="${ojdbc.version}"/>
 				<filter token="HIKARICP_VERSION" value="${hikaricp.version}"/>
+				<filter token="SSHD_VERSION" value="${sshd.version}"/>
+				<filter token="KAFKA_VERSION" value="${kafka.version}"/>
 			</filterset>
 		</copy>
 		<copy file="${dist.karaf.dir}/features.xml" tofile="${kar.repository.dir}/com/acn/pontis/pontis-features/${project.version}/pontis-features-${project.version}-features.xml"/>

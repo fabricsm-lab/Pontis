@@ -224,9 +224,10 @@ public final class PollService implements Consumer<AgentConfig>, AutoCloseable
 		{
 			log.error("{}: poll failed: {} {}", key, e.getCode().code(), Masking.mask(e.getMessage()));
 		}
-		catch (RuntimeException e)
+		catch (RuntimeException | LinkageError e)
 		{
-			log.error("{}: poll failed: {}", key, e.getClass().getName());
+			// anything thrown out of here would cancel the schedule of the message without a trace
+			log.error("{}: poll failed: {} {}", key, e.getClass().getName(), Masking.mask(String.valueOf(e.getMessage())));
 		}
 	}
 
@@ -272,8 +273,10 @@ public final class PollService implements Consumer<AgentConfig>, AutoCloseable
 			throw new PlatformException(PlatformException.Code.CIF_503, "connector", "connector " + profile.connector().connector() + " not deployed on this node");
 		}
 		ConnectorCall instance = instanceCalls.apply(profile, uri);
+		Map<String, String> callSettings = new LinkedHashMap<>(settings);
+		callSettings.put(PontisConnector.POLL_SINCE, since);
 		ConnectorCall call = new ConnectorCall(instance.interfaceId(), "poll", message.messageId(), "GetEntryList", uri, instance.settings(),
-				instance.secretSettings(), settings, Map.of(), null, null, instance.timeout(), instance.trustCertificate(), instance.clientCertAlias(),
+				instance.secretSettings(), callSettings, Map.of(), null, null, instance.timeout(), instance.trustCertificate(), instance.clientCertAlias(),
 				List.of());
 		ConnectorResult result = connector.execute(call);
 		if (!result.success())
@@ -291,11 +294,14 @@ public final class PollService implements Consumer<AgentConfig>, AutoCloseable
 			Item item = items.get(i);
 			try
 			{
-				delivery.deliver(profile.interfaceId(), message.messageId(), item.json);
+				String outcome = delivery.deliver(profile.interfaceId(), message.messageId(), item.json);
 				delivered++;
+				polled(connector, call, key, item, outcome);
 			}
 			catch (PlatformException e)
 			{
+				// refused for good: the connector may put the item aside (e.g. a file to its error directory)
+				if (e.getCode().code().startsWith("CIF-4")) polled(connector, call, key, item, PontisConnector.REFUSED);
 				// the times before the failed item are complete: the next poll starts there
 				log.error("{}: item {} of {} not delivered, next poll goes on from {}: {} {}", key, i + 1, items.size(),
 						watermark, e.getCode().code(), Masking.mask(e.getMessage()));
@@ -307,6 +313,22 @@ public final class PollService implements Consumer<AgentConfig>, AutoCloseable
 		store.put(key, watermark);
 		if (!items.isEmpty()) log.info("{}: {} of {} changes delivered, since {}", key, delivered, items.size(), watermark);
 		return delivered;
+	}
+
+	/**
+	 * Tell the connector the outcome of an item; a failure there leaves the item for the next poll (delivered again:
+	 * a duplicate).
+	 */
+	private static void polled(PontisConnector connector, ConnectorCall call, String key, Item item, String outcome)
+	{
+		try
+		{
+			connector.polled(call, item.json, outcome == null ? PontisConnector.ACCEPTED : outcome);
+		}
+		catch (RuntimeException e)
+		{
+			log.warn("{}: outcome {} of an item not taken by the connector: {}", key, outcome, Masking.mask(String.valueOf(e.getMessage())));
+		}
 	}
 
 	private static Long interval(AgentConfig.Profile profile, AgentConfig.Message message)

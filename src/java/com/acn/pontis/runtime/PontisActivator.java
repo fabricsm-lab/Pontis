@@ -13,10 +13,12 @@ package com.acn.pontis.runtime;
  * or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public License for more details.
  */
 
+import com.acn.pontis.api.connector.PontisConnector;
 import com.acn.pontis.api.control.Management;
 import com.acn.pontis.channels.inbound.InboundService;
 import com.acn.pontis.channels.inbound.InboundStore;
 import com.acn.pontis.channels.listener.PontisListener;
+import com.acn.pontis.channels.queue.ProfileTransports;
 import com.acn.pontis.channels.sync.SyncService;
 import com.acn.pontis.runtime.config.PontisConfig;
 import com.acn.pontis.runtime.config.PontisConfigService;
@@ -84,6 +86,7 @@ public final class PontisActivator implements BundleActivator
 
 	private final List<ServiceRegistration<?>> registrations = new ArrayList<>();
 	private ConnectorRegistry connectors;
+	private ProfileTransports transports;
 	private HttpConnector http;
 	private SyncService sync;
 	private InboundService inbound;
@@ -104,6 +107,10 @@ public final class PontisActivator implements BundleActivator
 		registrations.add(context.registerService(new String[]{ManagedService.class.getName(), LocalSecretStore.class.getName()}, store, pid(LocalSecretStore.PID)));
 
 		node = new PontisNode(store, connectors, versions(context));
+		// transports of the profile queues offered by other bundles (kafka, D-127)
+		transports = new ProfileTransports();
+		node.setTransports(transports);
+		transports.open(context);
 		pairingExecutor = Executors.newSingleThreadExecutor(runnable -> new Thread(runnable, "pontis-pairing"));
 
 		PontisConfigService configService = new PontisConfigService();
@@ -190,6 +197,10 @@ public final class PontisActivator implements BundleActivator
 		node.setCamel(camel);
 
 		registrations.add(context.registerService(PontisNode.class, node, null));
+		// the http transport for the connector bundles built on it (D-122)
+		Hashtable<String, Object> httpProperties = new Hashtable<>();
+		httpProperties.put(PontisConnector.SERVICE_PROPERTY, HttpConnector.NAME);
+		registrations.add(context.registerService(PontisConnector.class, http, httpProperties));
 		registrations.add(context.registerService(PairingService.class, pairing, null));
 		registrations.add(context.registerService(new String[]{ManagedService.class.getName(), PontisConfigService.class.getName()}, configService, pid(PontisConfig.PID)));
 	}
@@ -217,6 +228,7 @@ public final class PontisActivator implements BundleActivator
 
 		http = null;
 
+		if (transports != null) transports.close();
 		if (connectors != null) connectors.close();
 
 		connectors = null;

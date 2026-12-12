@@ -42,7 +42,13 @@ transport.default = activemq
 jms.broker.url = tcp://127.0.0.1:61616
 # broker account of Pontis (JAAS user with role pontis, created by acn:broker-account; password in the local store)
 jms.username = pontis
+# Kafka transport of the profiles with transport kafka (feature pontis-kafka, D-127); SASL password = local alias
+# kafka.password (acn:secret-set), trusted certificates = PEM file under etc/
 #kafka.bootstrapServers = kafka1:9092,kafka2:9092
+#kafka.security = sasl_ssl
+#kafka.sasl.mechanism = SCRAM-SHA-512
+#kafka.username = pontis
+#kafka.trustCertificate = pontis/kafka-ca.pem
 
 # HTTPS listener (sync, inbound, management), context /pontis (D-36)
 listen.address = 0.0.0.0
