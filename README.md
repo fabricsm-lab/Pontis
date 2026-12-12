@@ -1,4 +1,6 @@
-# Pontis
+<p align="center"><img src="res/Pontis-Logo.jpg" alt="Pontis logo" width="160"></p>
+
+<h1 align="center">Pontis</h1>
 
 **Pontis** is an Apache Karaf bundle, built on Apache Camel, that connects a ServiceNow
 instance running the **CIF – Common Integration Framework** scoped application (`acn_cif`) with
