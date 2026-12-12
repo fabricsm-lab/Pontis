@@ -6,7 +6,7 @@ configuration each of them needs. Upgrading a node that runs already is describe
 [README.md](../README.md#upgrade-of-a-node).
 
 Commands prefixed with `karaf@root()>` run in the Karaf console. The other commands run in the
-shell of the server. `<version>` is the Pontis version, for example `1.0.1`.
+shell of the server. `<version>` is the Pontis version, for example `1.0.2`.
 
 ## 1. Requirements
 

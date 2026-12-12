@@ -22,7 +22,7 @@ message processing stay platform-neutral.
 > This concept has been born from a past project called ARProxy and CIF developed as a generic
 > integration layer for BMC Remedy AR System.
 
-Version: 1.0.1 (in development) · Java 17 · Apache Karaf 4.4.x · Apache Camel 4.x
+Version: 1.0.2 · Java 17 · Apache Karaf 4.4.x · Apache Camel 4.x
 
 ## Channels and flows
 
@@ -125,9 +125,8 @@ run `bundle:refresh`.
 
 - [`doc/INSTALL.md`](doc/INSTALL.md) – installation of a node: Karaf, the Pontis bundle, the
   connectors and their first configuration (also `docs/INSTALL.pdf` of the distribution)
-- `doc/CIF ServiceNow Karaf - Concept and LLD.docx` – concept and low level design (source of
-  truth)
-- `doc/CIF ServiceNow Karaf - Connectors LLD.docx` – design of the connectors: settings,
+- `doc/CIF & Pontis Bundle LLD.docx` – concept and low level design (source of truth)
+- `doc/CIF & Pontis Connectors LLD.docx` – design of the connectors: settings,
   operations, errors and connectivity tests of each connector
 - `doc/resources/` – sources of the LLD diagrams and mockups
 - [`res/CIF/API.md`](res/CIF/API.md) – API contracts between CIF and Pontis: the CIF REST API
