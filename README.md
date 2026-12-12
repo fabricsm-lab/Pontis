@@ -17,8 +17,8 @@ Pontis uses **[SMEasy](../SMEasy)** for the connectivity to the Service Manageme
 (ServiceNow, and through SMEasy also BMC Helix in future releases), so routes, connectors and
 message processing stay platform-neutral.
 
-> This concept has been born from an Accenture project called ARProxy and CIF developed as a
-> generic integration layer for BMC Remedy AR System, within a Vodafone implementation.
+> This concept has been born from a past project called ARProxy and CIF developed as a
+> generic integration layer for BMC Remedy AR System.
 
 Version: 1.0.1 (in development) · Java 17 · Apache Karaf 4.4.x · Apache Camel 4.x
 
