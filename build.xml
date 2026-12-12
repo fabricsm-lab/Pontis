@@ -119,8 +119,8 @@
 		<available file="/usr/bin/chromium-browser"/>
 	</condition>
 
-	<!-- ant-contrib (foreach over the connector folders) -->
-	<taskdef resource="net/sf/antcontrib/antcontrib.properties">
+	<!-- ant-contrib (for, if, var): loop over the connector folders, conditions of the deployment -->
+	<taskdef resource="net/sf/antcontrib/antlib.xml">
 		<classpath>
 			<fileset dir="${libs.tools.dir}" includes="ant-contrib*.jar"/>
 		</classpath>
@@ -305,39 +305,41 @@ ${bundle.activator.header}
 	and registers the PontisConnector service. Output: libs/pontis-connector-<name>.jar of the distribution. -->
 	<target name="2.2.Conns-JAR" depends="2.1.Bundle-JAR" description="Build the connector bundles">
 		<mkdir dir="${src.connectors.dir}"/>
-		<foreach target="-connector-bundle" param="connector.dir" inheritall="true">
+		<for param="connector.dir">
 			<path>
 				<dirset dir="${src.connectors.dir}" includes="*"/>
 			</path>
-		</foreach>
-	</target>
+			<sequential>
+				<!-- properties of the connector, reset for every connector of the loop -->
+				<var name="connector.name" unset="true"/>
+				<var name="connector.classes" unset="true"/>
+				<var name="connector.activator" unset="true"/>
+				<var name="connector.activator.header" unset="true"/>
+				<basename property="connector.name" file="@{connector.dir}"/>
+				<property name="connector.classes" value="${build.dir}/connectors/${connector.name}"/>
+				<property name="connector.activator" value="com.acn.pontis.connector.${connector.name}.Activator"/>
+				<mkdir dir="${connector.classes}"/>
 
-	<target name="-connector-bundle">
-		<basename property="connector.name" file="${connector.dir}"/>
-		<property name="connector.classes" value="${build.dir}/connectors/${connector.name}"/>
-		<property name="connector.activator" value="com.acn.pontis.connector.${connector.name}.Activator"/>
-		<mkdir dir="${connector.classes}"/>
+				<!-- only the package of the connector (empty sourcepath: the Pontis classes come from the compiled core) -->
+				<javac srcdir="${src.java.dir}" includes="com/acn/pontis/connector/${connector.name}/**" sourcepath="" destdir="${connector.classes}"
+					   release="${compiler.release}" encoding="UTF-8"
+					   includeantruntime="false" debug="${compiler.debug}" deprecation="${compiler.deprecation}" optimize="${compiler.optimize}">
+					<classpath>
+						<path refid="classpath.bin"/>
+						<fileset dir="${libs.connectors.dir}/${connector.name}" includes="*.jar" erroronmissingdir="false"/>
+						<pathelement location="${build.classes.dir}"/>
+					</classpath>
+					<compilerarg value="-Xlint:all"/>
+				</javac>
+				<copy todir="${connector.classes}/com/acn/pontis/connector/${connector.name}">
+					<fileset dir="@{connector.dir}" excludes="**/*.java,bnd.bnd"/>
+				</copy>
 
-		<!-- only the package of the connector (empty sourcepath: the Pontis classes come from the compiled core) -->
-		<javac srcdir="${src.java.dir}" includes="com/acn/pontis/connector/${connector.name}/**" sourcepath="" destdir="${connector.classes}"
-			   release="${compiler.release}" encoding="UTF-8"
-			   includeantruntime="false" debug="${compiler.debug}" deprecation="${compiler.deprecation}" optimize="${compiler.optimize}">
-			<classpath>
-				<path refid="classpath.bin"/>
-				<fileset dir="${libs.connectors.dir}/${connector.name}" includes="*.jar" erroronmissingdir="false"/>
-				<pathelement location="${build.classes.dir}"/>
-			</classpath>
-			<compilerarg value="-Xlint:all"/>
-		</javac>
-		<copy todir="${connector.classes}/com/acn/pontis/connector/${connector.name}">
-			<fileset dir="${connector.dir}" excludes="**/*.java,bnd.bnd"/>
-		</copy>
-
-		<condition property="connector.activator.header" value="Bundle-Activator: ${connector.activator}" else="">
-			<available file="${connector.classes}/com/acn/pontis/connector/${connector.name}/Activator.class"/>
-		</condition>
-		<jar jarfile="${build.temp.dir}/bundles/pontis-connector-${connector.name}.jar" basedir="${connector.classes}"/>
-		<echo file="${build.temp.dir}/bundles/pontis-connector-${connector.name}.bnd">-includeresource: @${build.temp.dir}/bundles/pontis-connector-${connector.name}.jar
+				<condition property="connector.activator.header" value="Bundle-Activator: ${connector.activator}" else="">
+					<available file="${connector.classes}/com/acn/pontis/connector/${connector.name}/Activator.class"/>
+				</condition>
+				<jar jarfile="${build.temp.dir}/bundles/pontis-connector-${connector.name}.jar" basedir="${connector.classes}"/>
+				<echo file="${build.temp.dir}/bundles/pontis-connector-${connector.name}.bnd">-includeresource: @${build.temp.dir}/bundles/pontis-connector-${connector.name}.jar
 -noextraheaders: true
 -removeheaders: DSTAMP,TODAY,TSTAMP
 -nodefaultversion: true
@@ -348,21 +350,23 @@ Bundle-Version: ${project.version}
 Bundle-License: LGPL-2.1-or-later
 Import-Package: *
 Automatic-Module-Name: com.acn.pontis.connector.${connector.name}
--include: -${connector.dir}/bnd.bnd
+-include: -@{connector.dir}/bnd.bnd
 Product-Name: ${project.name}
 Product-Version: ${project.version}
 Product-Vendor: ${project.vendor}
 ${connector.activator.header}
 </echo>
-		<bnd files="${build.temp.dir}/bundles/pontis-connector-${connector.name}.bnd" output="${dist.libs.dir}/pontis-connector-${connector.name}.jar"
-			 eclipse="false" failok="false" exceptions="true">
-			<classpath>
-				<pathelement location="${build.temp.dir}/bundles/pontis-connector-${connector.name}.jar"/>
-				<path refid="classpath.bin"/>
-				<fileset dir="${libs.connectors.dir}/${connector.name}" includes="*.jar" erroronmissingdir="false"/>
-				<pathelement location="${dist.libs.dir}/${project.name}.jar"/>
-			</classpath>
-		</bnd>
+				<bnd files="${build.temp.dir}/bundles/pontis-connector-${connector.name}.bnd" output="${dist.libs.dir}/pontis-connector-${connector.name}.jar"
+					 eclipse="false" failok="false" exceptions="true">
+					<classpath>
+						<pathelement location="${build.temp.dir}/bundles/pontis-connector-${connector.name}.jar"/>
+						<path refid="classpath.bin"/>
+						<fileset dir="${libs.connectors.dir}/${connector.name}" includes="*.jar" erroronmissingdir="false"/>
+						<pathelement location="${dist.libs.dir}/${project.name}.jar"/>
+					</classpath>
+				</bnd>
+			</sequential>
+		</for>
 	</target>
 
 
@@ -547,10 +551,31 @@ ${connector.activator.header}
 
 
 	<!--
-	  SMEasy kar of the version required by the features of Pontis (smeasy.version, from ../SMEasy/core.properties): taken
-	  from the distribution of ../SMEasy; when it is missing, SMEasy is built first (ant 6.0.Dist in ../SMEasy).
+	  Local deployment in the Karaf home given by deployment.path (build.properties), for testing on this machine:
+	  - the SMEasy kar (built first when missing) and the Pontis kar, with every connector bundle, in deploy/: Karaf
+	    installs their feature repositories without starting a feature; then, in the Karaf console:
+	    feature:install pontis pontis-<connector> ...;
+	  - the configuration templates in etc/ as *.example, and etc/com.acn.pontis.cfg only when it does not exist; the
+	    secrets store and the keystores are never touched;
+	  - the Oracle JDBC driver (demonstration) in the Maven repository of Karaf (system/), for the feature pontis-jdbc:
+	    the only library that is never in the kar.
+	  A pontis.jar left in deploy/ by an older version of this target is removed: the bundle comes from the feature.
 	  -->
-	<target name="-smeasy-kar">
+	<target name="7.0.Deploy" depends="6.0.Dist" description="Deploy the SMEasy and Pontis kars in the local Karaf of deployment.path (build.properties)">
+		<fail unless="deployment.path" message="deployment.path is not set: add it to build.properties (deployment.path = ${user.home}/Programs/Karaf)"/>
+		<fail message="${deploy.dir} is not the home of a Karaf (no bin/karaf, etc/config.properties): set deployment.path in build.properties">
+			<condition>
+				<not>
+					<and>
+						<available file="${deploy.dir}/bin/karaf"/>
+						<available file="${deploy.dir}/etc/config.properties"/>
+					</and>
+				</not>
+			</condition>
+		</fail>
+
+		<!-- SMEasy kar of the version required by the features of Pontis (smeasy.version, from ../SMEasy/core.properties):
+		     taken from the distribution of ../SMEasy; when it is missing, SMEasy is built first (ant 6.0.Dist in ../SMEasy) -->
 		<property name="smeasy.kar" value="${smeasy.dir}/.out/dist/smeasy/conf/karaf/smeasy-${smeasy.version}.kar"/>
 		<if>
 			<not>
@@ -575,32 +600,6 @@ ${connector.activator.header}
 				</fail>
 			</then>
 		</if>
-	</target>
-
-
-	<!--
-	  Local deployment in the Karaf home given by deployment.path (build.properties), for testing on this machine:
-	  - the SMEasy kar (built first when missing) and the Pontis kar, with every connector bundle, in deploy/: Karaf
-	    installs their feature repositories without starting a feature; then, in the Karaf console:
-	    feature:install pontis pontis-<connector> ...;
-	  - the configuration templates in etc/ as *.example, and etc/com.acn.pontis.cfg only when it does not exist; the
-	    secrets store and the keystores are never touched;
-	  - the Oracle JDBC driver (demonstration) in the Maven repository of Karaf (system/), for the feature pontis-jdbc:
-	    the only library that is never in the kar.
-	  A pontis.jar left in deploy/ by an older version of this target is removed: the bundle comes from the feature.
-	  -->
-	<target name="7.0.Deploy" depends="-smeasy-kar, 6.0.Dist" description="Deploy the SMEasy and Pontis kars in the local Karaf of deployment.path (build.properties)">
-		<fail unless="deployment.path" message="deployment.path is not set: add it to build.properties (deployment.path = ${user.home}/Programs/Karaf)"/>
-		<fail message="${deploy.dir} is not the home of a Karaf (no bin/karaf, etc/config.properties): set deployment.path in build.properties">
-			<condition>
-				<not>
-					<and>
-						<available file="${deploy.dir}/bin/karaf"/>
-						<available file="${deploy.dir}/etc/config.properties"/>
-					</and>
-				</not>
-			</condition>
-		</fail>
 
 		<delete file="${deploy.dir}/deploy/${project.name}.jar" quiet="true"/>
 		<copy file="${smeasy.kar}" todir="${deploy.dir}/deploy" overwrite="true"/>

@@ -2,7 +2,7 @@
 
 **Pontis** is an Apache Karaf bundle, built on Apache Camel, that connects a ServiceNow
 instance running the **CIF – Common Integration Framework** scoped application (`acn_cif`) with
-the systems of a client, on-premise or in the cloud: directory services, databases, ERP, file
+external systems and services located onprem or in cloud: directory services, databases, ERP, file
 and messaging platforms, legacy and mainframe applications, monitoring tools, TM Forum Open
 APIs and others.
 
@@ -123,8 +123,7 @@ run `bundle:refresh`.
 
 - [`doc/INSTALL.md`](doc/INSTALL.md) – installation of a node: Karaf, the Pontis bundle, the
   connectors and their first configuration (also `docs/INSTALL.pdf` of the distribution)
-- `doc/CIF ServiceNow Karaf - Concept and LLD.docx` – concept and low level design (source of
-  truth)
+- `doc/CIF ServiceNow Karaf - Concept and LLD.docx` – concept and low level design (source of truth)
 - `doc/CIF ServiceNow Karaf - Connectors LLD.docx` – design of the connectors: settings,
   operations, errors and connectivity tests of each connector
 - `doc/resources/` – sources of the LLD diagrams and mockups
