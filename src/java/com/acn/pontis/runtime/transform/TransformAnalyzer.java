@@ -27,7 +27,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Analysis of a transform source (D-28, D-29, D-58, <code>POST /pontis/cif/v1/analyze</code>): compiles it with the
+ * Analysis of a transform source (<code>POST /pontis/cif/v1/analyze</code>): compiles it with the
  * runtime engine and checks the attributes against the declared attributes of the message.
  * <ul>
  * 	<li>OUT: attributes read through <code>cif:attr</code> / <code>cif:group</code> (<code>$attr</code> / <code>$group</code>);

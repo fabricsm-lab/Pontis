@@ -46,7 +46,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * OAuth2 tokens of the outbound calls (D-76, D-97): client credentials or password grant on
+ * OAuth2 tokens of the outbound calls: client credentials or password grant on
  * <code>outbound.authPath</code>, client authentication <code>client_secret_basic</code> with
  * <code>outbound.username</code> / <code>outbound.password</code>. Tokens are kept in memory only, per profile and
  * credentials, and renewed before they expire (one minute, or a tenth of the lifetime when shorter).

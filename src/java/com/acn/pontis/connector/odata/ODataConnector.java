@@ -40,7 +40,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Connector <code>odata</code> (feature <code>pontis-odata</code>, D-122): OData v4 services (SAP Gateway and S/4HANA,
+ * Connector <code>odata</code> (feature <code>pontis-odata</code>): OData v4 services (SAP Gateway and S/4HANA,
  * Microsoft Dynamics 365 / Dataverse, other services), on the transport of the http connector (address, authentication,
  * OAuth2 tokens, proxy, certificates and HTTP errors as for http). The service root is the base URL of the instance.
  * <ul>

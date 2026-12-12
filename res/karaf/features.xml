@@ -19,7 +19,7 @@
   and the other libraries come from their own feature repositories (Maven repository or their kar):
     kar:install file:/path/to/smeasy-@SMEASY_VERSION@.kar
     kar:install file:/path/to/pontis-@VERSION@.kar        (or copy the kar files into deploy/)
-    feature:install pontis                                 (+ pontis-<connector>: one bundle per connector, D-84)
+    feature:install pontis                                 (+ pontis-<connector>: one bundle per connector)
   then etc/com.acn.pontis.cfg and the local secrets store etc/com.acn.pontis.secrets.cfg (never delivered).
   SLF4J comes from pax-logging, Config Admin and JAAS from Karaf.
 -->
@@ -46,9 +46,9 @@
 		<feature version="@CAMEL_VERSION@">camel-xslt-saxon</feature>
 		<feature version="@CAMEL_VERSION@">camel-jsonata</feature>
 		<feature version="@CAMEL_VERSION@">camel-jms</feature>
-		<!-- embedded broker (D-73, D-85): broker of the feature artemis-core with the configuration of Pontis
+		<!-- embedded broker: broker of the feature artemis-core with the configuration of Pontis
 		     (etc/artemis.xml: one CORE acceptor on 127.0.0.1:61616), Jakarta Messaging client for camel-jms;
-		     etc/artemis.xml is written only when missing: an upgrade keeps the local changes (D-100) -->
+		     etc/artemis.xml is written only when missing: an upgrade keeps the local changes -->
 		<feature version="@ARTEMIS_VERSION@">artemis-core</feature>
 		<feature version="@ARTEMIS_VERSION@">artemis-jakarta-client</feature>
 		<configfile finalname="etc/artemis.xml" override="false">mvn:com.acn.pontis/pontis-features/@VERSION@/xml/artemis</configfile>
@@ -107,7 +107,7 @@
 		<bundle>mvn:com.acn.pontis/pontis-connector-graphql/@VERSION@</bundle>
 	</feature>
 
-	<!-- JMS connector towards external ActiveMQ Artemis brokers (the transport broker itself is embedded in pontis, D-73) -->
+	<!-- JMS connector towards external ActiveMQ Artemis brokers (the transport broker itself is embedded in pontis) -->
 	<!-- JMS: external ActiveMQ Artemis brokers (send, request-reply, polled queues); the Artemis Jakarta Messaging
 	     client comes with the feature pontis -->
 	<feature name="pontis-jms" version="@VERSION@" description="Pontis JMS connector (ActiveMQ Artemis)">
@@ -115,8 +115,8 @@
 		<bundle>mvn:com.acn.pontis/pontis-connector-jms/@VERSION@</bundle>
 	</feature>
 
-	<!-- Kafka: connector (records to and from external Kafka clusters, D-126) and transport of the profile queues
-	     (profiles with transport kafka, D-127: new requests on cif.<PROFILE>, retries and DLQ on the broker of the node);
+	<!-- Kafka: connector (records to and from external Kafka clusters) and transport of the profile queues
+	     (profiles with transport kafka: new requests on cif.<PROFILE>, retries and DLQ on the broker of the node);
 	     kafka-clients and its compression libraries are bundled as in the feature camel-kafka -->
 	<feature name="pontis-kafka" version="@VERSION@" description="Pontis Kafka connector and transport">
 		<feature version="@VERSION@">pontis</feature>

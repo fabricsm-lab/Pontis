@@ -51,6 +51,8 @@ Build and test tools (libs/tools, libs/osgi, libs/connectors; not distributed)
 -------------------------------------------------------------
 bnd 7.1.0                       bndtools                           Apache License 2.0 or EPL 2.0
 ant-contrib                     The Ant-Contrib project            Apache Software License 1.1
+commonmark-java 0.24.0 (+ GFM tables)  Atlassian / commonmark-java authors  BSD 2-Clause License (PDF manuals)
+Mermaid 10.9.1                  Knut Sveidqvist and contributors   MIT License (diagrams of the PDF manuals)
 JUnit Platform Console 1.11.4   The JUnit team                     Eclipse Public License 2.0
 OSGi Core 6.0.0, Config Admin 1.6.0  OSGi Alliance / Eclipse Foundation  Apache License 2.0
 slf4j-api 2.0.16                QOS.ch                             MIT License (provided by Karaf at run time)

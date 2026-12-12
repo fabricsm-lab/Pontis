@@ -34,8 +34,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Files received with an inbound message (D-67, D-104), in the convention of the outbound files of the http connector
- * (D-99):
+ * Files received with an inbound message, in the convention of the outbound files of the http connector
+ *:
  * <ul>
  * <li><b>multipart</b> (<code>multipart/form-data</code>): the part <code>payload</code>, or else the first part without
  * file name, is the message; every part with a file name is a file;</li>

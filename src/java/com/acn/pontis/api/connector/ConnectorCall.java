@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * One outbound call of a connector (D-52, D-97), prepared by Pontis: the OUT transformations have run, the headers of
+ * One outbound call of a connector, prepared by Pontis: the OUT transformations have run, the headers of
  * the profile and of the message are applied (never <code>Authorization</code>, which the connector builds from the
  * authentication settings), the secrets of the settings are resolved from the local store of the node.
  *
@@ -40,7 +40,7 @@ import java.util.Set;
  * @param timeout          limit of the call (<code>send_timeout</code> of the profile, or the timeout of the message)
  * @param trustCertificate trust certificate of the connector instance, <code>null</code> for the JVM trust store
  * @param clientCertAlias  alias of the client key (mutual TLS), <code>null</code> when none
- * @param files            files of the message (D-67), checked, in memory for the call only
+ * @param files            files of the message, checked, in memory for the call only
  */
 public record ConnectorCall(String interfaceId, String correlationId, String messageId, String messageType, String uri,
 							Map<String, String> settings, Set<String> secretSettings, Map<String, String> messageSettings,

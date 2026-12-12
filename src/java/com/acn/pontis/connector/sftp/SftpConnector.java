@@ -53,7 +53,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Connector <code>sftp</code> (feature <code>pontis-sftp</code>, D-121): files on an SFTP server, outbound and
+ * Connector <code>sftp</code> (feature <code>pontis-sftp</code>): files on an SFTP server, outbound and
  * inbound, with Apache MINA SSHD (the library of the Karaf console).
  * <ul>
  * <li>Outbound: CreateEntry writes a file (the OUT body, or the files of the envelope with <code>sftp.content =

@@ -60,7 +60,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * HTTP clients of the profiles (D-97): one Apache HttpClient 5 per profile, rebuilt when its connection settings
+ * HTTP clients of the profiles: one Apache HttpClient 5 per profile, rebuilt when its connection settings
  * change (trust certificate, client key, proxy). No automatic retry (the profile route redelivers), no redirect, no
  * cookie. Trust: the PEM of the trust certificate of the connector instance, else the JVM trust store. Mutual TLS:
  * key <code>client_cert_alias</code> of <code>&lt;keystore.dir&gt;/&lt;interface_id&gt;.p12</code>, password

@@ -55,14 +55,14 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * HTTPS listener of the node (D-92): one Camel <code>netty-http</code> consumer on <code>listen.address:listen.port</code>
+ * HTTPS listener of the node: one Camel <code>netty-http</code> consumer on <code>listen.address:listen.port</code>
  * under <code>listen.context</code>, route <code>mgmt-listener</code>, which passes each request whose path starts with
  * the prefix of an {@link Endpoint} to the route of that endpoint (<code>sync-receive</code>, <code>inbound-token</code>,
  * ...) and every other request to the {@link Management}.
  * <p>
  * TLS: server certificate from <code>ssl.keystore</code> (PKCS12, password <code>ssl.keystore.password</code> in the
  * local store); client certificates <i>wanted</i> ({@link ListenerHttpComponent}), not required, because the same port serves the external systems:
- * trusted are the client certificate of the paired instance (<code>keystore.dir/cif-instance.pem</code>, D-88) and the
+ * trusted are the client certificate of the paired instance (<code>keystore.dir/cif-instance.pem</code>) and the
  * entries of <code>ssl.truststore</code>. Each operation checks the certificate it needs. Request headers are never
  * sent back in the answer.
  */
@@ -147,7 +147,7 @@ public final class PontisListener implements AutoCloseable
 				// application/x-www-form-urlencoded, closed the connection without an answer); on a consumer bridgeEndpoint
 				// changes nothing else
 				+ "&bridgeEndpoint=true&mapHttpMessageFormUrlEncodedBody=false"
-				// largest body (inbound files, D-104); the netty default is 1 MB
+				// largest body (inbound files); the netty default is 1 MB
 				+ "&chunkedMaxContentLength=" + Math.max(1, config.getInt(PontisConfig.LISTEN_MAX_BODY_MB, 64)) * 1048576;
 
 		try
@@ -341,7 +341,7 @@ public final class PontisListener implements AutoCloseable
 	}
 
 	/**
-	 * Get the server certificate of the listener as PEM, sent to CIF at the pairing so it can pin it (D-65).
+	 * Get the server certificate of the listener as PEM, sent to CIF at the pairing so it can pin it.
 	 *
 	 * @param config configuration
 	 * @param store  local secrets store

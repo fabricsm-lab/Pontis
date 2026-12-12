@@ -90,7 +90,7 @@ interface KafkaClients
 	Consumer<String, byte[]> consumer(Properties properties);
 
 	/**
-	 * Create a topic with one partition (transport of a profile: the order of its requests is kept, D-56), nothing when
+	 * Create a topic with one partition (transport of a profile: the order of its requests is kept), nothing when
 	 * it exists.
 	 *
 	 * @param properties client configuration

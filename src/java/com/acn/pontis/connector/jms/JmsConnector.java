@@ -52,7 +52,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Connector <code>jms</code> (feature <code>pontis-jms</code>, D-78, D-125): external ActiveMQ Artemis brokers
+ * Connector <code>jms</code> (feature <code>pontis-jms</code>): external ActiveMQ Artemis brokers
  * (Jakarta Messaging, Artemis client of the Pontis feature).
  * <ul>
  * <li>Outbound: CreateEntry sends the OUT body to <code>jms.destination</code> (queue or topic), with

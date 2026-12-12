@@ -29,7 +29,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * Clients that call the node (D-102): the external systems of each profile, with the inbound settings of the connector
+ * Clients that call the node: the external systems of each profile, with the inbound settings of the connector
  * instance (<code>inbound.authType</code>, <code>inbound.username</code>, <code>inbound.password</code> in the local
  * store), and CIF itself, client <code>auth.system.user</code> of the pseudo-profile {@link #PLATFORM}.
  * <p>

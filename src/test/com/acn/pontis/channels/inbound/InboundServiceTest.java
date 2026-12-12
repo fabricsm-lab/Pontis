@@ -262,7 +262,7 @@ class InboundServiceTest
 		assertEquals(sent.header().correlationId(), server.requests(SYNC).get(0).header("X-Correlation-ID"));
 		assertEquals(0, server.requests(ECC).size());
 
-		// an error of CIF goes through the FAULT transformation, with the status of D-50
+		// an error of CIF goes through the FAULT transformation, with the HTTP status of the CIF error code
 		server.on(SYNC, r -> TestServer.Reply.json(404, "{\"error\":{\"code\":\"CIF-404\",\"reason\":\"record\",\"message\":\"not found\"}}"));
 		Management.Reply fault = post("/receive/pipeline", "{\"query\":\"ticket\",\"ticketId\":\"T-2\"}", "Pipe-Client-77");
 		assertEquals(404, fault.status());

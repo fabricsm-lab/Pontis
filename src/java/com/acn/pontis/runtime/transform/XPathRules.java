@@ -30,7 +30,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * XPath rules of the inbound messages (identification, dedup, ordering, D-103), compiled once per configuration and
+ * XPath rules of the inbound messages (identification, dedup, ordering), compiled once per configuration and
  * run in the sandbox of the transformations.
  */
 final class XPathRules

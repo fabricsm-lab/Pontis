@@ -30,7 +30,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * OAuth 2.0 endpoints of the node for its clients (route <code>inbound-token</code>, D-42, D-43, D-44, D-102):
+ * OAuth 2.0 endpoints of the node for its clients (route <code>inbound-token</code>):
  * <ul>
  * 	<li><code>POST /auth/token</code> (RFC 6749): grants <code>client_credentials</code> (optional
  * 	<code>scope</code> = space-separated interface ids, to narrow the profiles of the client) and

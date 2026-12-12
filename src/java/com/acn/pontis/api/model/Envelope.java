@@ -28,7 +28,7 @@ import java.util.Objects;
  * <p>
  * Attributes are a flat map name → value (repeating data with indexed names, <code>disks[0].sizeGb</code>); a value is
  * a <code>String</code>, a <code>Long</code> / <code>BigInteger</code>, a <code>BigDecimal</code>, a <code>Boolean</code>
- * or <code>null</code>, in the order received. Files are references only (D-67).
+ * or <code>null</code>, in the order received. Files are references only.
  *
  * @param header      header
  * @param attributes  canonical attributes, never <code>null</code>
@@ -41,7 +41,7 @@ public record Envelope(Header header, Map<String, Object> attributes, Status sta
 	/** Version of the contract written by this node. */
 	public static final String CONTRACT_VERSION = "1.0";
 
-	/** Versions of the contract this node reads (D-74). */
+	/** Versions of the contract this node reads. */
 	public static final List<String> CONTRACT_VERSIONS = List.of(CONTRACT_VERSION);
 
 	/**
@@ -60,7 +60,7 @@ public record Envelope(Header header, Map<String, Object> attributes, Status sta
 	}
 
 	/**
-	 * Reference to a file of the message; the content never travels in the envelope (D-67).
+	 * Reference to a file of the message; the content never travels in the envelope.
 	 *
 	 * @param name        file name
 	 * @param contentType MIME type, <code>null</code> if not known

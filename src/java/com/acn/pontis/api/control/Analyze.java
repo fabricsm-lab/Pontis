@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Analysis of a transform source (2.4, D-58).
+ * Analysis of a transform source (2.4).
  */
 final class Analyze
 {
@@ -45,7 +45,7 @@ final class Analyze
 	}
 
 	/**
-	 * Analysis of a transform source (2.4, D-58): request <code>{source, language, type, attributes[{name, part, type,
+	 * Analysis of a transform source (2.4): request <code>{source, language, type, attributes[{name, part, type,
 	 * mandatory}]}</code>, answer <code>{status, attributes[], messages[{level, message, line}]}</code>. The source is
 	 * never logged.
 	 */

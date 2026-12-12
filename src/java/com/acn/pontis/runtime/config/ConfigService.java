@@ -25,8 +25,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 /**
- * Local configuration cache of the node (D-70): the last snapshot loaded from CIF. A refresh loads the whole
- * configuration of the agent and replaces the snapshot at once (D-89); when the load fails, the node keeps the previous
+ * Local configuration cache of the node: the last snapshot loaded from CIF. A refresh loads the whole
+ * configuration of the agent and replaces the snapshot at once; when the load fails, the node keeps the previous
  * snapshot and reports the error (heartbeat <code>lastError</code>, answer of <code>/pontis/refresh-config</code>).
  * Listeners (profile routes, connections) receive each new snapshot.
  */

@@ -69,7 +69,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Connector <code>mail</code> (feature <code>pontis-mail</code>, D-124), Jakarta Mail (Eclipse Angus):
+ * Connector <code>mail</code> (feature <code>pontis-mail</code>), Jakarta Mail (Eclipse Angus):
  * <ul>
  * <li>Outbound, SMTP: CreateEntry sends a mail; recipients and subject are templates with <code>{attribute}</code>,
  * the body is <code>text</code> / <code>html</code> of the request or the OUT body, the files of the envelope are

@@ -46,7 +46,7 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
- * Dead-letter queues of the profiles (<code>cif.&lt;PROFILE&gt;.DLQ</code>, D-34, D-37, D-106), managed from the console
+ * Dead-letter queues of the profiles (<code>cif.&lt;PROFILE&gt;.DLQ</code>), managed from the console
  * of CIF through the management API (2.6):
  * <ul>
  * <li><b>list</b>: browse, without consuming, with the attributes flagged <code>masked</code> replaced;</li>

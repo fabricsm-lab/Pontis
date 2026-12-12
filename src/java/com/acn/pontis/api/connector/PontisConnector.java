@@ -16,13 +16,13 @@ package com.acn.pontis.api.connector;
 import java.util.List;
 
 /**
- * A connector of Pontis (D-66, D-84). The built-in connectors (<code>http</code>, <code>tmf</code>) are registered
+ * A connector of Pontis. The built-in connectors (<code>http</code>, <code>tmf</code>) are registered
  * by the Pontis bundle; every other connector is its own bundle <code>com.acn.pontis.connector.&lt;name&gt;</code>,
  * in the feature <code>pontis-&lt;name&gt;</code>, which registers one service of this type in its activator.
  * The catalog published to CIF is the list of these services present on the node: installing or removing a
- * connector feature changes the catalog, CIF instantiates only the connectors it contains (D-71).
+ * connector feature changes the catalog, CIF instantiates only the connectors it contains.
  * <p>
- * Outbound calls go through {@link #execute(ConnectorCall)} (D-97), the connectivity test through
+ * Outbound calls go through {@link #execute(ConnectorCall)}, the connectivity test through
  * {@link #test(ConnectorCall)}; items read by the poll service are reported back through
  * {@link #polled(ConnectorCall, String, String)}. A connector that only describes itself keeps the defaults.
  */
@@ -50,7 +50,7 @@ public interface PontisConnector
 	}
 
 	/**
-	 * Test the connection of a connector instance (D-33, management API 2.5): the connection steps with the real
+	 * Test the connection of a connector instance (management API 2.5): the connection steps with the real
 	 * settings, secrets, proxy and certificates, without a business message. The call has no message; its URI is the
 	 * optional health path. A connector without a test keeps this default, one skipped step.
 	 *
@@ -63,7 +63,7 @@ public interface PontisConnector
 	}
 
 	/**
-	 * Learn the outcome of an item read by the poll service (D-121), so that the connector can dispose of it, e.g. move
+	 * Learn the outcome of an item read by the poll service, so that the connector can dispose of it, e.g. move
 	 * a file of a polled directory to its archive. Called once per item, in order, after its delivery: {@link #ACCEPTED},
 	 * {@link #DUPLICATE} or {@link #OUTDATED} when delivered, {@link #REFUSED} when Pontis refused it for good (CIF-4xx:
 	 * not identified, invalid). Not called after a transient failure: the item is read again at the next poll. A
@@ -81,7 +81,7 @@ public interface PontisConnector
 	/**
 	 * Service property of a connector registered by the Pontis bundle (the built-in <code>http</code>): its name. A
 	 * connector bundle built on the transport of the http connector (odata, graphql, salesforce) looks the service up
-	 * with the filter <code>(pontis.connector=http)</code> (D-122).
+	 * with the filter <code>(pontis.connector=http)</code>.
 	 */
 	String SERVICE_PROPERTY = "pontis.connector";
 

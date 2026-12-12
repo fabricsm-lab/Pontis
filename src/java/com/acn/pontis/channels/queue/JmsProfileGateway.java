@@ -26,7 +26,7 @@ import java.util.function.Supplier;
 /**
  * Profile queue of a request: <code>ecc-dispatch</code> puts each admitted request on <code>cif.&lt;PROFILE&gt;</code>
  * (persistent), on the broker of the node, or on the transport of the profile (<code>kafka</code>, feature
- * <code>pontis-kafka</code>, D-127) when it has another one.
+ * <code>pontis-kafka</code>) when it has another one.
  */
 public final class JmsProfileGateway implements EccService.ProfileGateway
 {

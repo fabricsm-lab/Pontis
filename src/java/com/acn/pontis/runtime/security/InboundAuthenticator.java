@@ -30,14 +30,14 @@ import java.util.function.BiPredicate;
 
 /**
  * Authentication of the external systems that call the node (<code>/pontis/receive/{interfaceId}</code>, TMF
- * notifications included; D-102), by the <code>inbound.authType</code> of the profile:
+ * notifications included), by the <code>inbound.authType</code> of the profile:
  * <ul>
  * 	<li><code>basic</code>: <code>inbound.username</code> and <code>inbound.password</code>;</li>
  * 	<li><code>oauth2</code>: bearer access token of <code>/pontis/auth/token</code> valid for the profile;</li>
  * 	<li><code>hmac</code>: signature of the raw body with <code>inbound.password</code> in the header
- * 	<code>inbound.hmac.header</code> (D-76).</li>
+ * 	<code>inbound.hmac.header</code>.</li>
  * </ul>
- * A call with the query parameter <code>hubToken</code> is an event of a TMF hub (D-115): the token registered
+ * A call with the query parameter <code>hubToken</code> is an event of a TMF hub: the token registered
  * with the subscription of the profile authenticates it, whatever the authentication type of the profile.
  * A profile without an inbound authentication type refuses every other call. Errors never tell which part was wrong.
  */

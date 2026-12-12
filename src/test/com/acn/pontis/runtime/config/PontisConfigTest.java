@@ -85,7 +85,7 @@ class PontisConfigTest
 	{
 		List<String> problems = new PontisConfig(new HashMap<>()).validate();
 
-		// an unpaired node has no instance URL yet (D-65)
+		// an unpaired node has no instance URL yet
 		assertFalse(problems.stream().anyMatch(p -> p.startsWith(PontisConfig.SN_INSTANCE_URL)));
 		assertFalse(new PontisConfig(new HashMap<>()).isPaired());
 		assertTrue(problems.stream().anyMatch(p -> p.startsWith(PontisConfig.SN_AGENT)));

@@ -40,13 +40,13 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * Hub manager of the node (<code>tmf-hub</code>, D-59, D-113): keeps one subscription per profile of the
+ * Hub manager of the node (<code>tmf-hub</code>): keeps one subscription per profile of the
  * <code>tmf</code> connector at the hub of the external system, for the event types (<code>hub_event_type</code>)
  * of its active inbound messages. Run after each configuration load (start and refresh), on its own thread:
  * <ul>
  * <li>no subscription yet, or another callback, hub, event types or query: the old one is removed, a new one is
  * registered with the callback <code>{listen.publicUrl}{listen.context}/receive/{interfaceId}?hubToken=...</code>
- * and a new hub token (D-114, D-115);</li>
+ * and a new hub token;</li>
  * <li>same subscription: checked at the hub, registered again when the hub lost it;</li>
  * <li>no event type any more, or a profile no longer active on the node: the subscription is removed.</li>
  * </ul>

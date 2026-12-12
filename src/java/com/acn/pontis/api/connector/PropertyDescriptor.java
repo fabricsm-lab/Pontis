@@ -27,7 +27,7 @@ import java.util.regex.PatternSyntaxException;
  * PropertyDescriptor.builder().name("host").label("Host").type(Type.STRING).mandatory().environmentSpecific().build()
  * </pre>
  * A setting of type {@link Type#SECRET} is never stored in CIF: CIF keeps its state, the value lives in the local
- * store of the backend (D-69); it has no default value.
+ * store of the backend; it has no default value.
  *
  * @param name                name, unique in the connector, e.g. <code>host</code>, <code>proxy.host</code>
  * @param label               label shown in CIF

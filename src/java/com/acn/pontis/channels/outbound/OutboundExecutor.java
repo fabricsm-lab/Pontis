@@ -54,7 +54,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Outbound execution of a message (D-97, LLD 2.4.8): defaults and mandatory attributes of the request, OUT
+ * Outbound execution of a message (LLD 2.4.8): defaults and mandatory attributes of the request, OUT
  * transformations, headers of the connector instance and of the message, outbound URI, call of the connector of the
  * profile, then IN transformations on success or FAULT transformations on an error answer. The response keeps the
  * header of the request (correlation, <code>chainDepth</code>).
@@ -178,7 +178,7 @@ public final class OutboundExecutor implements MessageExecutor
 	}
 
 	/**
-	 * Test the connection of the connector instance of a profile (D-33, management API 2.5), with its settings and
+	 * Test the connection of the connector instance of a profile (management API 2.5), with its settings and
 	 * secrets resolved on this node; the connection headers are not sent (they may need message attributes).
 	 *
 	 * @param profile    profile
@@ -259,7 +259,7 @@ public final class OutboundExecutor implements MessageExecutor
 	}
 
 	/**
-	 * Files of the request (D-67): allowed types and size of the profile, then download and SHA-256 check.
+	 * Files of the request: allowed types and size of the profile, then download and SHA-256 check.
 	 */
 	private List<ConnectorFile> files(AgentConfig.Profile profile, List<Envelope.Attachment> list)
 	{
@@ -369,7 +369,7 @@ public final class OutboundExecutor implements MessageExecutor
 	}
 
 	/**
-	 * Headers of the connector instance, then of the message (same name: the message wins, D-11); never
+	 * Headers of the connector instance, then of the message (same name: the message wins); never
 	 * <code>Authorization</code> (rule 8).
 	 */
 	private static Map<String, String> headers(AgentConfig.Profile profile, AgentConfig.ConnectorInstance instance, AgentConfig.Message message,

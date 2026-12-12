@@ -57,7 +57,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Connector <code>ssh</code> (feature <code>pontis-ssh</code>, D-120): runs an approved script of the node on the host
+ * Connector <code>ssh</code> (feature <code>pontis-ssh</code>): runs an approved script of the node on the host
  * of the connector instance, over SSH (Apache MINA SSHD, the library of the Karaf console).
  * <ul>
  * <li>The message setting <code>script</code> names a script of the local catalog ({@link ScriptCatalog}); CIF never

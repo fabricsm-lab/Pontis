@@ -24,13 +24,13 @@ import java.util.Map;
 
 /**
  * Configuration of the profiles of one agent (backend), as loaded from CIF (<code>DATA-MODEL.md</code> section 1):
- * one immutable snapshot, replaced as a whole at each refresh (D-89). Only active profiles, active messages and active
+ * one immutable snapshot, replaced as a whole at each refresh. Only active profiles, active messages and active
  * transformations are loaded; secrets are never part of it, only their <code>karaf:&lt;alias&gt;</code> references
- * (D-69).
+ *.
  *
  * @param agent    ECC agent of the backend
  * @param agentId  <code>sys_id</code> of the agent record
- * @param version  configuration version of CIF the snapshot was loaded for (heartbeat answer, D-31); <code>null</code>
+ * @param version  configuration version of CIF the snapshot was loaded for (heartbeat answer); <code>null</code>
  *                 when not known
  * @param loadedAt time of the load
  * @param profiles profiles by <code>interface_id</code>
@@ -78,7 +78,7 @@ public record AgentConfig(String agent, String agentId, String version, Instant 
 	}
 
 	/**
-	 * Security level of a profile (D-69).
+	 * Security level of a profile.
 	 */
 	public enum SecurityLevel
 	{
@@ -119,14 +119,14 @@ public record AgentConfig(String agent, String agentId, String version, Instant 
 	 * @param configurationProfile <code>production</code> ... <code>simulator</code>
 	 * @param channelOverride      empty, <code>ecc</code> or <code>rest</code>
 	 * @param transport            <code>activemq</code> or <code>kafka</code>
-	 * @param paused               maintenance pause (D-55)
-	 * @param securityLevel        security level (D-69)
+	 * @param paused               maintenance pause
+	 * @param securityLevel        security level
 	 * @param retryCount           asynchronous retries, <code>null</code> for the default
 	 * @param retryInterval        first redelivery delay in seconds, <code>null</code> for the default
 	 * @param sendTimeout          timeout of the external call in ms, <code>null</code> for the default
-	 * @param maxInFlight          limit of messages in processing, <code>null</code> for the backend limit (D-49)
-	 * @param rateLimit            calls per second, <code>null</code> for none (D-76)
-	 * @param attachmentMaxSize    attachment limit in MB, <code>null</code> for the default (D-67)
+	 * @param maxInFlight          limit of messages in processing, <code>null</code> for the backend limit
+	 * @param rateLimit            calls per second, <code>null</code> for none
+	 * @param attachmentMaxSize    attachment limit in MB, <code>null</code> for the default
 	 * @param attachmentTypes      allowed extensions, empty for no file transfer
 	 * @param version              version of the profile in CIF
 	 * @param connector            connector instance, <code>null</code> when the profile has none (profile in error)
@@ -200,7 +200,7 @@ public record AgentConfig(String agent, String agentId, String version, Instant 
 	}
 
 	/**
-	 * Connector instance of a profile (<code>acn_cif_connector_instance</code>, D-66).
+	 * Connector instance of a profile (<code>acn_cif_connector_instance</code>).
 	 *
 	 * @param sysId            record
 	 * @param name             name, e.g. <code>Jira production</code>
@@ -309,19 +309,19 @@ public record AgentConfig(String agent, String agentId, String version, Instant 
 	 * @param operation          inbound operation, empty for outbound
 	 * @param route              dedicated route id, empty for the generic route
 	 * @param identificationRule inbound XPath identifying the message
-	 * @param dedupRule          inbound XPath of the event id (D-59)
-	 * @param orderingRule       inbound XPath of the event time (D-59)
+	 * @param dedupRule          inbound XPath of the event id
+	 * @param orderingRule       inbound XPath of the event time
 	 * @param ackStatus          inbound async acknowledgement status, <code>null</code> for 202
 	 * @param writeChannel       inbound write channel
 	 * @param order              order
 	 * @param timeout            synchronous timeout in ms, <code>null</code> for 8000
 	 * @param outboundUri        REST URI template or SOAP endpoint / operation
-	 * @param connectorSettings  values of the level <code>message</code> properties, as JSON text (D-66)
-	 * @param attachments        <code>none</code>, <code>all</code> or <code>new</code> (D-67)
+	 * @param connectorSettings  values of the level <code>message</code> properties, as JSON text
+	 * @param attachments        <code>none</code>, <code>all</code> or <code>new</code>
 	 * @param attributes         declared attributes
 	 * @param transformations    active transformations, in order
 	 * @param headers            message headers, active only
-	 * @param simulator          sample answer of a profile in simulator mode (D-105), <code>null</code> for none
+	 * @param simulator          sample answer of a profile in simulator mode, <code>null</code> for none
 	 * @param hubEventType       inbound TMF event type subscribed through the hub of the profile, <code>null</code> for none
 	 */
 	public record Message(String sysId, String messageId, String messageType, String execution, String direction,
@@ -470,7 +470,7 @@ public record AgentConfig(String agent, String agentId, String version, Instant 
 	}
 
 	/**
-	 * Sample answer of a message for a profile in simulator mode (D-105, LLD 2.3.8): fields
+	 * Sample answer of a message for a profile in simulator mode (LLD 2.3.8): fields
 	 * <code>simulator_response</code>, <code>simulator_status</code>, <code>simulator_delay</code> of the message.
 	 *
 	 * @param response body answered, JSON or XML, may be empty

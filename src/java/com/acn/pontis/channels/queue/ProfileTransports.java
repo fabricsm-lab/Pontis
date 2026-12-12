@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Transports of the profile queues offered by other bundles ({@link ProfileTransport} services, D-127), by name.
+ * Transports of the profile queues offered by other bundles ({@link ProfileTransport} services), by name.
  * Listeners are told when a transport comes or goes, so the profile routes follow.
  */
 public final class ProfileTransports implements AutoCloseable

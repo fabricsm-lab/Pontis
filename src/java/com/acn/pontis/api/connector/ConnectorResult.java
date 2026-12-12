@@ -18,7 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Answer of the external system to a connector call (D-97). A transient failure (connection, timeout, HTTP 408, 429,
+ * Answer of the external system to a connector call. A transient failure (connection, timeout, HTTP 408, 429,
  * 502 to 504) is thrown as a {@link ConnectorException}; an answer of the system that reports an error is returned with
  * <code>success = false</code> and the default failure, so that Pontis runs the FAULT transformations of the message
  * on its body.

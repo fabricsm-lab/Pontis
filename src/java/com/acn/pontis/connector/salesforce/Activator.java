@@ -25,8 +25,8 @@ import java.io.File;
 
 /**
  * Activator of the bundle <code>com.acn.pontis.connector.salesforce</code>: the <code>salesforce</code> connector runs on
- * the transport of the built-in http connector (D-122, D-123); it is registered while that service is present. The
- * replayIds of its stream subscriptions (D-128) are saved in the data area of the bundle.
+ * the transport of the built-in http connector; it is registered while that service is present. The
+ * replayIds of its stream subscriptions are saved in the data area of the bundle.
  */
 public class Activator implements BundleActivator
 {

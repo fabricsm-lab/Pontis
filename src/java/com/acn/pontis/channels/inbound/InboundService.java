@@ -57,7 +57,7 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
- * Inbound channel (route <code>inbound-receive</code>, D-13, D-54, D-59, D-103): <code>POST
+ * Inbound channel (route <code>inbound-receive</code>): <code>POST
  * {listen.context}/receive/{interfaceId}</code> called by the external system of a profile, REST (JSON) or SOAP (XML).
  * <p>
  * Steps: authentication with the inbound type of the profile ({@link InboundAuthenticator}); XML representation of the
@@ -66,17 +66,17 @@ import java.util.regex.Pattern;
  * <ul>
  * <li><b>async</b>: dedup rule (event id already delivered → acknowledged and discarded), IN transformation, ordering
  * rule (event older than the last one of the same target record → acknowledged and discarded), ECC input record
- * (topic <code>ecc.topic.in</code>, D-93: name = message), acknowledgement with <code>ack_status</code> (default 202):
+ * (topic <code>ecc.topic.in</code>: name = message), acknowledgement with <code>ack_status</code> (default 202):
  * JSON <code>{correlationId, status}</code> for a JSON caller, empty body for an XML (SOAP one-way) caller;</li>
  * <li><b>sync</b>: IN transformation, <code>POST /api/acn_cif/v1/sync/{messageId}</code> (1.4) within the
  * <code>timeout</code> of the message, OUT transformation of the inbound response attributes, answer 200.</li>
  * </ul>
- * Files (D-104, {@link InboundFiles}): multipart parts or base64 items of the body, checked against the profile;
+ * Files ({@link InboundFiles}): multipart parts or base64 items of the body, checked against the profile;
  * async: uploaded to the ECC input record, listed in its envelope; sync: announced (<code>ref = pending</code>) and
  * uploaded to the target record given by the answer of CIF (<code>header.source.sys_id</code>).
  * <p>
  * After the identification, an error is answered through the FAULT transformations of the message (attributes
- * <code>error.code</code>, <code>error.reason</code>, <code>error.message</code>) with the HTTP status of D-50, or as
+ * <code>error.code</code>, <code>error.reason</code>, <code>error.message</code>) with the HTTP status of the CIF error code, or as
  * the canonical error body when the message has none. Bodies are never logged.
  */
 public final class InboundService implements AutoCloseable
@@ -86,13 +86,13 @@ public final class InboundService implements AutoCloseable
 	private static final Pattern INTERFACE_ID = Pattern.compile("[a-z][a-z0-9_]{1,39}");
 	private static final Pattern INSTANCE_CONTEXT = Pattern.compile("^ServiceNow [^:]*:( HTTP [0-9]{3})?");
 
-	/** Reference of a file announced to CIF in a synchronous call, uploaded after the answer (D-104). */
+	/** Reference of a file announced to CIF in a synchronous call, uploaded after the answer. */
 	public static final String PENDING = "pending";
 
 	/** Route id of the inbound channel. */
 	public static final String ROUTE_ID = "inbound-receive";
 
-	/** Path prefix under <code>listen.context</code> (D-36, D-54). */
+	/** Path prefix under <code>listen.context</code>. */
 	public static final String PREFIX = "/receive/";
 
 	/** Limit of a call to CIF when the message has no timeout (ms). */
@@ -184,7 +184,7 @@ public final class InboundService implements AutoCloseable
 	}
 
 	/**
-	 * Deliver one item read by the poller of a profile (D-117) as an inbound asynchronous message: the message is
+	 * Deliver one item read by the poller of a profile as an inbound asynchronous message: the message is
 	 * known (no identification); deduplication, ordering, IN and the ECC input record as for a call.
 	 *
 	 * @param interfaceId profile
@@ -264,7 +264,7 @@ public final class InboundService implements AutoCloseable
 			throw new PlatformException(PlatformException.Code.CIF_404, "message", "no inbound message of profile " + call.interfaceId + " matches the call");
 		}
 
-		// files (D-104): base64 files leave the body before IN; types and sizes of the profile
+		// files: base64 files leave the body before IN; types and sizes of the profile
 		Map<String, String> settings = settings(call.message);
 		if ("base64".equalsIgnoreCase(settings.get(InboundFiles.MODE))) received = InboundFiles.base64(received, settings.get(InboundFiles.PATH));
 		call.files = received.files().size();

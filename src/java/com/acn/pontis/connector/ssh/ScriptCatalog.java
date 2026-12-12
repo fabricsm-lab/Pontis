@@ -22,7 +22,7 @@ import java.nio.file.Path;
 import java.util.regex.Pattern;
 
 /**
- * Approved scripts of the node (D-120): files <code>&lt;id&gt;.sh</code> (POSIX shell) and <code>&lt;id&gt;.ps1</code>
+ * Approved scripts of the node: files <code>&lt;id&gt;.sh</code> (POSIX shell) and <code>&lt;id&gt;.ps1</code>
  * (PowerShell) in one directory of the backend, maintained by the Karaf administrator. A message names only the id;
  * a script is read at each call, so a change needs no restart. CIF can neither add nor change a script.
  */

@@ -14,7 +14,7 @@
 -->
 
 <!--
-  Broker embedded in the Pontis node (D-73, D-85): etc/artemis.xml, read by the Artemis broker of the feature artemis-core
+  Broker embedded in the Pontis node: etc/artemis.xml, read by the Artemis broker of the feature artemis-core
   (PID org.apache.activemq.artemis, name "local"); journal in ${karaf.data}/artemis/local.
   - one acceptor, CORE protocol only, on the loopback interface: only the node itself connects
     (jms.broker.url = tcp://127.0.0.1:61616); the broker waits for every protocol named by an acceptor, so no other

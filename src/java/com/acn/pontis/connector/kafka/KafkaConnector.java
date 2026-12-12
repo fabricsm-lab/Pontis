@@ -68,8 +68,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Connector <code>kafka</code> (feature <code>pontis-kafka</code>, D-126): topics of external Kafka clusters
- * (kafka-clients). The Kafka transport of a profile (D-56) is a separate, later step.
+ * Connector <code>kafka</code> (feature <code>pontis-kafka</code>): topics of external Kafka clusters
+ * (kafka-clients). The Kafka transport of a profile is a separate, later step.
  * <ul>
  * <li>Outbound: CreateEntry produces the OUT body to <code>kafka.topic</code>, key <code>kafka.key</code>, headers
  * <code>kafka.headers</code> and <code>pontis-correlation-id</code>; idempotent producer, <code>acks=all</code>; the

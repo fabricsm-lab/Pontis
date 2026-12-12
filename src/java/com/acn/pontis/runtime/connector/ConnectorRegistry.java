@@ -29,8 +29,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Connectors present on the node: the {@link PontisConnector} services, registered by the Pontis bundle (built-in
- * connectors) and by the connector bundles (D-84). Listeners are told when the list changes, so the catalog is
- * published again to CIF (D-71). A second connector with a code already present is ignored and logged.
+ * connectors) and by the connector bundles. Listeners are told when the list changes, so the catalog is
+ * published again to CIF. A second connector with a code already present is ignored and logged.
  */
 public final class ConnectorRegistry
 {
@@ -98,7 +98,7 @@ public final class ConnectorRegistry
 
 		synchronized (connectors)
 		{
-			// the built-in http connector is added directly and seen again as a service (D-122)
+			// the built-in http connector is added directly and seen again as a service
 			if (connectors.get(descriptor.name()) == connector) return true;
 			if (connectors.containsKey(descriptor.name()))
 			{

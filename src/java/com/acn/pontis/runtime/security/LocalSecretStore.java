@@ -45,11 +45,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Pattern;
 
 /**
- * Local secrets store of the backend (D-69): <code>etc/com.acn.pontis.secrets.cfg</code>, PID
+ * Local secrets store of the backend: <code>etc/com.acn.pontis.secrets.cfg</code>, PID
  * <code>com.acn.pontis.secrets</code>. The only place where the secrets of the on-premises systems and the credentials
  * of Pontis live; CIF holds <code>karaf:&lt;alias&gt;</code> references and their state only.
  * <ul>
- * 	<li>values encrypted with Jasypt, <code>PBEWITHHMACSHA512ANDAES_256</code> with a random IV (D-51), written as
+ * 	<li>values encrypted with Jasypt, <code>PBEWITHHMACSHA512ANDAES_256</code> with a random IV, written as
  * 	<code>ENC(...)</code>; the master key comes from an environment variable of the Karaf service, at least
  * 	{@value #MIN_MASTER_KEY} characters, never in a file;</li>
  * 	<li>the file is written by the store (mode 600, atomic replace) and read back through Config Admin, so a change of
@@ -70,7 +70,7 @@ public final class LocalSecretStore implements ManagedService
 	/** Persistent identifier of the store. */
 	public static final String PID = "com.acn.pontis.secrets";
 
-	/** Encryption algorithm (D-51). */
+	/** Encryption algorithm. */
 	public static final String ALGORITHM = "PBEWITHHMACSHA512ANDAES_256";
 
 	/** Minimum length of the master key. */

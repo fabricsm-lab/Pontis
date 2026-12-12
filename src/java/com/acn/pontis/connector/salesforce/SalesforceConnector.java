@@ -49,7 +49,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Connector <code>salesforce</code> (feature <code>pontis-salesforce</code>, D-123), on the transport of the http
+ * Connector <code>salesforce</code> (feature <code>pontis-salesforce</code>), on the transport of the http
  * connector: the base URL of the instance is the My Domain URL of the org, the authentication OAuth2 (client
  * credentials or JWT bearer). Operations (<code>sf.operation</code>):
  * <ul>
@@ -62,7 +62,7 @@ import java.util.regex.Pattern;
  * <li><code>bulkIngest</code>, <code>bulkQuery</code>, <code>bulkJob</code>: Bulk API 2.0 jobs, waited for within
  * the timeout of the call;</li>
  * <li><code>stream</code>: inbound polled message on a Streaming API channel, Change Data Capture or Platform Events
- * (CometD, {@link Streaming}, D-128).</li>
+ * (CometD, {@link Streaming}).</li>
  * </ul>
  * Values of the request in SOQL are string literals (escaped) or plain literals (checked); in a path they are one
  * encoded segment: a request never changes a query or a URL.

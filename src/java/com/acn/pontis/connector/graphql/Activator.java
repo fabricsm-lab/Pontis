@@ -23,7 +23,7 @@ import org.osgi.util.tracker.ServiceTracker;
 
 /**
  * Activator of the bundle <code>com.acn.pontis.connector.graphql</code>: the <code>graphql</code> connector runs on
- * the transport of the built-in http connector (D-122); it is registered while that service is present.
+ * the transport of the built-in http connector; it is registered while that service is present.
  */
 public class Activator implements BundleActivator
 {
