@@ -2,9 +2,9 @@
 
 **Pontis** is an Apache Karaf bundle, built on Apache Camel, that connects a ServiceNow
 instance running the **CIF – Common Integration Framework** scoped application (`acn_cif`) with
-external systems and services located onprem or in cloud: directory services, databases, ERP, file
-and messaging platforms, legacy and mainframe applications, monitoring tools, TM Forum Open
-APIs and others.
+external systems and services located onprem or in cloud: directory services, databases, ERP,
+file and messaging platforms, legacy and mainframe applications, monitoring tools, TM Forum
+Open APIs and others.
 
 Together with **CIF**, **Pontis** provides a generic integration layer: new interfaces are
 created, or existing ones changed, through configuration in ServiceNow (interface profiles,
@@ -17,8 +17,8 @@ Pontis uses **[SMEasy](../SMEasy)** for the connectivity to the Service Manageme
 (ServiceNow, and through SMEasy also BMC Helix in future releases), so routes, connectors and
 message processing stay platform-neutral.
 
-> This concept has been born from a past project called ARProxy and CIF developed as a
-> generic integration layer for BMC Remedy AR System.
+> This concept has been born from a past project called ARProxy and CIF developed as a generic
+> integration layer for BMC Remedy AR System.
 
 Version: 1.0.1 (in development) · Java 17 · Apache Karaf 4.4.x · Apache Camel 4.x
 
@@ -94,9 +94,9 @@ Product name, version and compiler settings are in `core.properties`; third-part
 
 ## Upgrade of a node
 
-In a maintenance window: asynchronous messages wait in the ECC Queue, synchronous calls
-get 503 for a few seconds. Checked on a spike node: the switch takes about 6 s, a call in
-progress ends before the old version stops.
+In a maintenance window: asynchronous messages wait in the ECC Queue, synchronous calls get 503
+for a few seconds. Checked on a spike node: the switch takes about 6 s, a call in progress ends
+before the old version stops.
 
 1. Backup `etc/com.acn.pontis.cfg`, `etc/com.acn.pontis.secrets.cfg`, `etc/keystores/`,
    `etc/artemis.xml` and the `data/` folder (Artemis journal, `data/pontis/idempotency`); the
@@ -123,12 +123,26 @@ run `bundle:refresh`.
 
 - [`doc/INSTALL.md`](doc/INSTALL.md) – installation of a node: Karaf, the Pontis bundle, the
   connectors and their first configuration (also `docs/INSTALL.pdf` of the distribution)
-- `doc/CIF ServiceNow Karaf - Concept and LLD.docx` – concept and low level design (source of truth)
+- `doc/CIF ServiceNow Karaf - Concept and LLD.docx` – concept and low level design (source of
+  truth)
 - `doc/CIF ServiceNow Karaf - Connectors LLD.docx` – design of the connectors: settings,
   operations, errors and connectivity tests of each connector
 - `doc/resources/` – sources of the LLD diagrams and mockups
+- [`res/CIF/API.md`](res/CIF/API.md) – API contracts between CIF and Pontis: the CIF REST API
+  and the Pontis management API, with their payloads
+- [`res/CIF/DATA-MODEL.md`](res/CIF/DATA-MODEL.md) – data model of the CIF application: tables,
+  fields, indexes, roles and navigation
 
 - [`changelog.txt`](changelog.txt)
+
+## Resources
+
+- [`res/CIF/`](res/CIF) – the CIF side: API contracts, data model, JSON schema of the canonical
+  envelope (`envelope.schema.json`) and the update sets of the CIF application (`updatesets/`)
+- [`res/conf/`](res/conf) – configuration templates of a node (`com.acn.pontis.cfg.example`,
+  `com.acn.pontis.secrets.cfg.example`), copied to `etc/` of the distribution
+- [`res/karaf/`](res/karaf) – feature repository of Pontis and its connectors (`features.xml`)
+  and the configuration of the embedded Artemis broker (`artemis.xml`)
 
 ## License
 
