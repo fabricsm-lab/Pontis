@@ -48,6 +48,9 @@
 	<property name="libs.tools.dir" value="${libs.dir}/tools"/>
 	<property name="libs.osgi.dir" value="${libs.dir}/osgi"/>
 	<property name="libs.smeasy.dir" value="${libs.dir}/smeasy"/>
+	<!-- libraries of one connector only (libs/connectors/<name>): on the compile classpath of that connector bundle, and
+	     of the tests; not on the classpath of pontis.jar or of another connector: an undeclared dependency fails the build -->
+	<property name="libs.connectors.dir" value="${libs.dir}/connectors"/>
 
 	<!-- SMEasy distribution built by the sibling project (source of libs/smeasy, see 1.1.Libs-SMEasy) -->
 	<property name="smeasy.dist.dir" value="${basedir}/../SMEasy/.out/dist/smeasy/libs"/>
@@ -71,14 +74,14 @@
 	<property name="camel.version" value="4.18.4"/>
 	<property name="artemis.version" value="2.57.0"/>
 	<property name="jasypt.version" value="1.9.3"/>
-	<!-- Oracle JDBC driver of libs/jdbc (demonstration only, never in the kar), wrapped by the feature pontis-jdbc -->
+	<!-- Oracle JDBC driver of libs/connectors/jdbc/drivers (demonstration only, never in the kar), wrapped by the feature pontis-jdbc -->
 	<property name="ojdbc.version" value="23.26.4.0.0"/>
 	<!-- connection pool of the jdbc connector (open source, Apache 2.0: in the kar) -->
 	<property name="hikaricp.version" value="6.3.0"/>
 	<!-- SSH client of the ssh and sftp connectors: Apache MINA SSHD of the Karaf console (Karaf system repository) -->
 	<property name="sshd.version" value="2.20.1"/>
 	<property name="kafka.version" value="3.9.2"/>
-	<property name="libs.jdbc.dir" value="${libs.dir}/jdbc"/>
+	<property name="libs.jdbc.dir" value="${libs.dir}/connectors/jdbc/drivers"/>
 
 	<property name="kar.dir" value="${build.temp.dir}/kar"/>
 	<property name="kar.repository.dir" value="${kar.dir}/repository"/>
@@ -113,6 +116,7 @@
 		<fileset dir="${libs.tools.dir}" includes="junit-platform-console-standalone-*.jar" erroronmissingdir="false"/>
 		<!-- connector bundles and the embedded servers of their tests (H2, LDAP, mail, Artemis broker) -->
 		<dirset dir="${build.dir}/connectors" includes="*" erroronmissingdir="false"/>
+		<fileset dir="${libs.connectors.dir}" includes="*/*.jar" excludes="ssh/*.jar" erroronmissingdir="false"/>
 		<fileset dir="${libs.tools.dir}" includes="h2-*.jar,unboundid-ldapsdk-*.jar,greenmail-*.jar,artemis/*.jar,camel/*.jar" erroronmissingdir="false"/>
 	</path>
 
@@ -266,7 +270,7 @@ ${bundle.activator.header}
 	<!-- Connector bundles (D-84): one bundle com.acn.pontis.connector.<name> per package com/acn/pontis/connector/<name>, compiled
 	against the Pontis classes (connector SPI). Its activator, when present, is com.acn.pontis.connector.<name>.Activator
 	and registers the PontisConnector service. Output: libs/pontis-connector-<name>.jar of the distribution. -->
-	<target name="2.2.Connectors" depends="2.1.Bundle-JAR" description="Build the connector bundles">
+	<target name="2.2.Conns-JAR" depends="2.1.Bundle-JAR" description="Build the connector bundles">
 		<mkdir dir="${src.connectors.dir}"/>
 		<foreach target="-connector-bundle" param="connector.dir" inheritall="true">
 			<path>
@@ -287,6 +291,7 @@ ${bundle.activator.header}
 			   includeantruntime="false" debug="${compiler.debug}" deprecation="${compiler.deprecation}" optimize="${compiler.optimize}">
 			<classpath>
 				<path refid="classpath.bin"/>
+				<fileset dir="${libs.connectors.dir}/${connector.name}" includes="*.jar" erroronmissingdir="false"/>
 				<pathelement location="${build.classes.dir}"/>
 			</classpath>
 			<compilerarg value="-Xlint:all"/>
@@ -321,13 +326,14 @@ ${connector.activator.header}
 			<classpath>
 				<pathelement location="${build.temp.dir}/bundles/pontis-connector-${connector.name}.jar"/>
 				<path refid="classpath.bin"/>
+				<fileset dir="${libs.connectors.dir}/${connector.name}" includes="*.jar" erroronmissingdir="false"/>
 				<pathelement location="${dist.libs.dir}/${project.name}.jar"/>
 			</classpath>
 		</bnd>
 	</target>
 
 
-	<target name="3.0.Bin" depends="2.2.Connectors" description="Compile the sources and build the bundles"/>
+	<target name="3.0.Bin" depends="2.2.Conns-JAR" description="Compile the sources and build the bundles"/>
 
 
 	<!-- Compile and runs the unit tests (JUnit 5 console launcher from libs/tools). -->
@@ -366,10 +372,15 @@ ${connector.activator.header}
 
 	<!-- Generates the API documentation -->
 	<target name="5.1.Docs-Javadoc" depends="2.0.Compile" description="Generate the javadoc">
-		<javadoc destdir="${dist.doc.dir}/api" classpathref="classpath.bin" source="${compiler.release}"
+		<javadoc destdir="${dist.doc.dir}/api" source="${compiler.release}"
 				 encoding="UTF-8" charset="UTF-8" access="protected" failonerror="true"
 				 windowtitle="${project.fullname} ${project.version}" doctitle="${project.fullname} ${project.version} API"
 				 bottom="Copyright &#169; ${project.years} ${project.fullname}. Licensed under the GNU LGPL 2.1.">
+			<!-- the connector packages are documented too: the libraries of every connector -->
+			<classpath>
+				<path refid="classpath.bin"/>
+				<fileset dir="${libs.connectors.dir}" includes="*/*.jar" excludes="ssh/*.jar" erroronmissingdir="false"/>
+			</classpath>
 			<packageset dir="${src.java.dir}">
 				<include name="com/acn/pontis/**"/>
 			</packageset>
@@ -420,14 +431,14 @@ ${connector.activator.header}
 			<fileset dir="${dist.libs.dir}" includes="pontis-connector-*.jar"/>
 			<regexpmapper from="^(pontis-connector-[a-z0-9]+)\.jar$$" to="\1/${project.version}/\1-${project.version}.jar"/>
 		</copy>
-		<copy file="${libs.osgi.dir}/HikariCP-${hikaricp.version}.jar" tofile="${kar.repository.dir}/com/zaxxer/HikariCP/${hikaricp.version}/HikariCP-${hikaricp.version}.jar"/>
+		<copy file="${libs.connectors.dir}/jdbc/HikariCP-${hikaricp.version}.jar" tofile="${kar.repository.dir}/com/zaxxer/HikariCP/${hikaricp.version}/HikariCP-${hikaricp.version}.jar"/>
 		<jar destfile="${dist.karaf.dir}/${project.name}-${project.version}.kar" basedir="${kar.dir}">
 			<manifest>
 				<attribute name="Karaf-Feature-Start" value="false"/>
 			</manifest>
 		</jar>
 
-		<!-- JDBC drivers for demonstration (libs/jdbc, with their licenses): in the distribution, never in the kar -->
+		<!-- JDBC drivers for demonstration (libs/connectors/jdbc/drivers, with their licenses): in the distribution, never in the kar -->
 		<copy todir="${dist.libs.dir}/jdbc" failonerror="false">
 			<fileset dir="${libs.jdbc.dir}" erroronmissingdir="false"/>
 		</copy>

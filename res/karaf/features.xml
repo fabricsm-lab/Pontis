@@ -61,7 +61,7 @@
 
 	<!-- connector templates other than REST / SOAP (conn-<type> routes), installed only where a profile needs them -->
 	<!--
-	  JDBC connector, with the Oracle JDBC driver delivered for demonstration (libs/jdbc, never in the kar): the build
+	  JDBC connector, with the Oracle JDBC driver delivered for demonstration (libs/connectors/jdbc/drivers, never in the kar): the build
 	  copies it to system/com/oracle/database/jdbc/ojdbc11/@OJDBC_VERSION@/ (7.0.Deploy) and it is wrapped as a bundle
 	  exporting the oracle.jdbc packages. Other drivers are installed by the Karaf administrator (deploy/ or bundle:install).
 	  -->

@@ -13,13 +13,13 @@ libs/pontis-connector-<name>.jar connector bundles, one per optional connector  
 karaf/features.xml               Karaf feature repository of Pontis                  LGPL 2.1
 karaf/pontis-<version>.kar       the bundles above in Maven layout                   LGPL 2.1
 
-JDBC driver for demonstration (libs/jdbc)
+JDBC driver for demonstration (libs/connectors/jdbc/drivers)
 -----------------------------------------
 Used only by the feature pontis-jdbc, copied by the administrator in the Karaf system
 repository; never part of the kar. Remove it, or use the driver of your own licensed
 installation, for any use other than demonstration.
 ojdbc11 23.26.4.0.0             Oracle                             Oracle Free Use Terms and Conditions (FUTC);
-                                                                   copy of the license: libs/jdbc/ojdbc11-LICENSE.txt
+                                                                   copy of the license: libs/connectors/jdbc/drivers/ojdbc11-LICENSE.txt
 
 Libraries installed by Karaf (not delivered with Pontis)
 --------------------------------------------------------
@@ -47,7 +47,7 @@ zstd-jni 1.5.6-4                Luben Karavelov                    BSD 2-Clause 
 snappy-java 1.1.10.5            Xerial                             Apache License 2.0 (feature pontis-kafka)
 lz4-java 1.10.3                 LZ4 Java authors                   Apache License 2.0 (feature pontis-kafka)
 
-Build and test tools (libs/tools, libs/osgi; not distributed)
+Build and test tools (libs/tools, libs/osgi, libs/connectors; not distributed)
 -------------------------------------------------------------
 bnd 7.1.0                       bndtools                           Apache License 2.0 or EPL 2.0
 ant-contrib                     The Ant-Contrib project            Apache Software License 1.1

@@ -51,9 +51,15 @@ ant 1.1.Libs-SMEasy     # refresh libs/smeasy from the SMEasy build in ../SMEasy
 ```
 
 Product name, version and compiler settings are in `core.properties`; third-party jars are 
-in `libs/` (build tools in `libs/tools`, APIs provided by Karaf and Camel at run time, needed only to compile, in `libs/osgi`, SMEasy bundles in 
-`libs/smeasy`, the Oracle JDBC driver in `libs/jdbc` for demonstration only, 
-never in the kar – see `libs/jdbc/README.txt`).
+in `libs/`, none of them inside a bundle:
+
+| Folder | Content |
+|---|---|
+| `libs/osgi` | APIs of the Pontis bundle, provided by Karaf, Camel and Artemis at run time, needed only to compile |
+| `libs/connectors/<name>` | Libraries of one connector only (jdbc, mail, kafka, ssh, sftp), on the compile classpath of that connector bundle alone: a connector cannot use the library of another one without the build failing; they come from the feature of the connector at run time (HikariCP is also copied into the kar) |
+| `libs/connectors/jdbc/drivers` | Oracle JDBC driver, for demonstration only, never in the kar and never on a compile classpath (loaded by class name) – see its `README.txt` |
+| `libs/smeasy` | SMEasy bundles |
+| `libs/tools` | Build and test tools; `libs/tools/artemis` and `libs/tools/camel`: test classpath only |
 
 ## First start of a node
 
