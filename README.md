@@ -125,7 +125,8 @@ run `bundle:refresh`.
 
 - [`doc/INSTALL.md`](doc/INSTALL.md) – installation of a node: Karaf, the Pontis bundle, the
   connectors and their first configuration (also `docs/INSTALL.pdf` of the distribution)
-- `doc/CIF & Pontis Bundle LLD.docx` – concept and low level design (source of truth)
+- `doc/CIF for ServiceNow & Pontis Bundle LLD.docx` – concept and low level design 
+  (source of truth)
 - `doc/CIF & Pontis Connectors LLD.docx` – design of the connectors: settings,
   operations, errors and connectivity tests of each connector
 - `doc/resources/` – sources of the LLD diagrams and mockups
